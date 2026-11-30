@@ -1,0 +1,37 @@
+{
+  "id": "sero06",
+  "slug": "夕方のコーヒー",
+  "question": "夕方のコーヒー、まだ飲んでる？",
+  "questionHl": [{"w": "夕方", "c": "blue"}],
+  "counters": {
+    "left": {"label": "へった睡眠", "from": 0, "to": 45, "unit": "分"},
+    "right": {"label": "へった睡眠", "from": 0, "to": 0, "unit": "分"}
+  },
+  "scenes": [
+    {"type": "compare", "left": "drink", "right": "read"},
+    {"type": "stat", "to": 24, "suffix": "研究", "act": "read"},
+    {"type": "stat", "prefix": "−", "to": 45, "suffix": "分", "color": "blue", "act": "awake"},
+    {"type": "compare", "left": "phone_bed", "right": "sleep"},
+    {"type": "stat", "to": 8.8, "decimals": 1, "suffix": "時間前", "act": "cheer"},
+    {"type": "compare", "left": "slump", "right": "drink"}
+  ],
+  "lines": [
+    {"scene": 0, "text": "夕方のコーヒー、まだ飲んでる？", "hl": [{"w": "夕方", "c": "blue"}]},
+    {"scene": 0, "text": "ドパガキは、夕方にコーヒーを飲んで、夜なかなか眠れない。", "sub": "ドパガキは、夕方にコーヒーを飲んで\n夜なかなか眠れない", "hl": [{"w": "コーヒー", "c": "blue"}]},
+    {"scene": 0, "text": "セロガキは、コーヒーは昼まで。夜はぐっすり。", "sub": "セロガキは、コーヒーは昼まで\n夜はぐっすり", "hl": [{"w": "昼まで", "c": "amber"}]},
+    {"scene": 1, "text": "24の研究をまとめた分析では、", "hl": [{"w": "24", "c": "amber"}]},
+    {"scene": 2, "text": "カフェインをとると、睡眠が平均45分へっていました。", "sub": "カフェインをとると\n睡眠が平均45分へっていました", "hl": [{"w": "45分", "c": "blue"}]},
+    {"scene": 3, "text": "寝つきも遅くなり、深い眠りも短くなっていました。", "sub": "寝つきも遅くなり\n深い眠りも短くなっていました", "hl": [{"w": "深い眠り", "c": "blue"}]},
+    {"scene": 4, "text": "コーヒー1杯なら、寝る8.8時間前までが目安。", "sub": "コーヒー1杯なら\n寝る8.8時間前までが目安", "hl": [{"w": "8.8時間前", "c": "amber"}]},
+    {"scene": 4, "text": "夜11時に寝るなら、午後2時までです。", "sub": "夜11時に寝るなら\n午後2時まで", "hl": [{"w": "午後2時", "c": "amber"}]},
+    {"scene": 5, "text": "今日の午後は、コーヒーを麦茶か水にかえてみて。", "sub": "今日の午後は\nコーヒーを麦茶か水にかえてみて", "hl": [{"w": "麦茶か水", "c": "amber"}]}
+  ],
+  "thumb": {
+    "title": "カフェインで\n睡眠が45分へる",
+    "hl": [{"w": "45分", "c": "blue"}],
+    "sub": "寝る8.8時間前までが目安",
+    "subHl": [{"w": "8.8時間前", "c": "amber"}],
+    "t": 1.5
+  },
+  "caption": "captions/sero06.txt"
+}
