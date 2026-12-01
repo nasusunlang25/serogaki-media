@@ -1,0 +1,167 @@
+{
+  "id": "sero07",
+  "slug": "SNSを休む",
+  "question": "SNS、1か月やめられる？",
+  "questionHl": [
+    {
+      "w": "SNS",
+      "c": "blue"
+    }
+  ],
+  "counters": {
+    "left": {
+      "label": "増えた自由時間/日",
+      "from": 0,
+      "to": 0,
+      "unit": "分"
+    },
+    "right": {
+      "label": "増えた自由時間/日",
+      "from": 0,
+      "to": 60,
+      "unit": "分"
+    }
+  },
+  "scenes": [
+    {
+      "type": "compare",
+      "left": "phone_sofa",
+      "right": "walk"
+    },
+    {
+      "type": "crowd",
+      "to": 2900,
+      "prefix": "約",
+      "suffix": "人"
+    },
+    {
+      "type": "stat",
+      "to": 4,
+      "suffix": "週間",
+      "act": "read"
+    },
+    {
+      "type": "stat",
+      "prefix": "+",
+      "to": 60,
+      "suffix": "分",
+      "act": "read"
+    },
+    {
+      "type": "compare",
+      "left": "slump",
+      "right": "cheer"
+    },
+    {
+      "type": "compare",
+      "left": "phone_lie",
+      "right": "sun_stretch"
+    }
+  ],
+  "lines": [
+    {
+      "scene": 0,
+      "text": "SNS、1か月やめられる？",
+      "hl": [
+        {
+          "w": "SNS",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 0,
+      "text": "ドパガキは、気づけば1日1時間、タイムラインをスクロール。",
+      "sub": "ドパガキは、気づけば1日1時間\nタイムラインをスクロール",
+      "hl": [
+        {
+          "w": "スクロール",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 0,
+      "text": "セロガキは、その時間で外を歩く。",
+      "hl": [
+        {
+          "w": "外を歩く",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 1,
+      "text": "アメリカで約2900人を、2つに分けた実験では、",
+      "sub": "アメリカで約2900人を\n2つに分けた実験では",
+      "hl": [
+        {
+          "w": "2900人",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 2,
+      "text": "フェイスブックを4週間やめたグループは、",
+      "sub": "Facebookを4週間やめたグループは",
+      "hl": [
+        {
+          "w": "4週間",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 3,
+      "text": "1日約60分、自由な時間が増えて、",
+      "sub": "1日約60分\n自由な時間が増えて",
+      "hl": [
+        {
+          "w": "60分",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 4,
+      "text": "幸福感が少し上がり、うつや不安が少し下がりました。",
+      "sub": "幸福感が少し上がり\nうつや不安が少し下がりました",
+      "hl": [
+        {
+          "w": "幸福感",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 5,
+      "text": "まずは今夜、SNSアプリを、ホーム画面の奥にしまってみて。",
+      "sub": "まずは今夜、SNSアプリを\nホーム画面の奥にしまってみて",
+      "hl": [
+        {
+          "w": "ホーム画面の奥",
+          "c": "amber"
+        }
+      ]
+    }
+  ],
+  "thumb": {
+    "title": "SNSを4週間\nやめてみたら",
+    "hl": [
+      {
+        "w": "4週間",
+        "c": "amber"
+      }
+    ],
+    "sub": "1日60分の自由時間",
+    "subHl": [
+      {
+        "w": "60分",
+        "c": "amber"
+      }
+    ],
+    "t": 1.5
+  },
+  "caption": "captions/sero07.txt"
+}

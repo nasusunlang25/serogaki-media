@@ -1,0 +1,176 @@
+{
+  "id": "sero10",
+  "slug": "落ちこんだら歩く",
+  "question": "落ちこんだ日、何してる？",
+  "questionHl": [
+    {
+      "w": "落ちこんだ",
+      "c": "blue"
+    }
+  ],
+  "counters": {
+    "left": {
+      "label": "今週、外を歩いた日",
+      "from": 0,
+      "to": 0,
+      "unit": "日"
+    },
+    "right": {
+      "label": "今週、外を歩いた日",
+      "from": 0,
+      "to": 5,
+      "unit": "日"
+    }
+  },
+  "scenes": [
+    {
+      "type": "compare",
+      "left": "phone_lie",
+      "right": "walk"
+    },
+    {
+      "type": "crowd",
+      "to": 14170,
+      "suffix": "人"
+    },
+    {
+      "type": "bars",
+      "items": [
+        {
+          "label": "歩く・走る",
+          "value": 0.62,
+          "valueText": " ",
+          "color": "amber"
+        },
+        {
+          "label": "ヨガ",
+          "value": 0.55,
+          "valueText": " ",
+          "color": "amber"
+        },
+        {
+          "label": "筋トレ",
+          "value": 0.49,
+          "valueText": " ",
+          "color": "amber"
+        }
+      ],
+      "source": "Noetel et al. (2024) BMJ 効果の大きさ(g)"
+    },
+    {
+      "type": "compare",
+      "left": "slump",
+      "right": "sun_stretch"
+    },
+    {
+      "type": "compare",
+      "left": "phone_lie",
+      "right": "walk"
+    }
+  ],
+  "lines": [
+    {
+      "scene": 0,
+      "text": "落ちこんだ日、何してる？",
+      "hl": [
+        {
+          "w": "落ちこんだ",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 0,
+      "text": "ドパガキは、ベッドでスマホを見続ける。",
+      "sub": "ドパガキは\nベッドでスマホを見続ける",
+      "hl": [
+        {
+          "w": "スマホ",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 0,
+      "text": "セロガキは、とりあえず外を歩く。",
+      "hl": [
+        {
+          "w": "外を歩く",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 1,
+      "text": "218の試験、約1万4000人をまとめた分析では、",
+      "sub": "218の試験、約1万4000人を\nまとめた分析では",
+      "hl": [
+        {
+          "w": "1万4000人",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 2,
+      "text": "歩く・走る、ヨガ、筋トレで、うつの症状が軽くなっていました。",
+      "sub": "歩く・走る、ヨガ、筋トレで\nうつの症状が軽くなっていました",
+      "hl": [
+        {
+          "w": "軽くなって",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 2,
+      "text": "中でも、歩く・走るは、効果が大きめでした。",
+      "sub": "中でも、歩く・走るは\n効果が大きめでした",
+      "hl": [
+        {
+          "w": "歩く・走る",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 3,
+      "text": "運動がきつめなほど、効果が大きい傾向もありました。",
+      "sub": "運動がきつめなほど\n効果が大きい傾向もありました",
+      "hl": [
+        {
+          "w": "きつめ",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 4,
+      "text": "今日は10分だけ、外を歩いてみて。",
+      "hl": [
+        {
+          "w": "10分",
+          "c": "amber"
+        }
+      ]
+    }
+  ],
+  "thumb": {
+    "title": "落ちこんだら\nまず歩く",
+    "hl": [
+      {
+        "w": "歩く",
+        "c": "amber"
+      }
+    ],
+    "sub": "218の試験をまとめた結果",
+    "subHl": [
+      {
+        "w": "218",
+        "c": "amber"
+      }
+    ],
+    "t": 1.5
+  },
+  "caption": "captions/sero10.txt"
+}
