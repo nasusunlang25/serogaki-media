@@ -41,6 +41,7 @@ const POSES = {
   sitphone:{ neck: [8, -106], head: [20, -140], lE: [4, -62], lH: [40, -84], rE: [18, -62], rH: [48, -88], lK: [58, -4], lF: [58, 56], rK: [62, 0], rF: [64, 58] },
   read:    { neck: [0, -110], head: [6, -148], lE: [6, -62], lH: [46, -78], rE: [18, -62], rH: [56, -78], lK: [58, -4], lF: [58, 56], rK: [62, 0], rF: [64, 58] },
   drink:   { neck: [0, -110], head: [0, -150], lE: [-26, -70], lH: [-32, -24], rE: [30, -82], rH: [14, -128], lK: [-14, 55], lF: [-22, 110], rK: [14, 55], rF: [22, 110] },
+  breathe: { neck: [0, -116], head: [0, -160], lE: [-38, -74], lH: [-46, -30], rE: [38, -74], rH: [46, -30], lK: [-14, 55], lF: [-22, 110], rK: [14, 55], rF: [22, 110] },
   slump:   { neck: [14, -100], head: [30, -132], lE: [-6, -60], lH: [-12, -16], rE: [30, -60], rH: [34, -16], lK: [-12, 55], lF: [-20, 110], rK: [14, 55], rF: [22, 110] },
 };
 function walkPose(t, speed = 1) {
@@ -201,6 +202,29 @@ function act(ctx, name, side, cx, t, T) {
     case 'cheer': {
       const P = mixPose(POSES.stand, POSES.armsup, 0.5 + 0.5 * Math.sin(t * 6));
       drawFig(ctx, cx, FLOOR - 150 - Math.abs(Math.sin(t * 6)) * 14, s, P, side); break;
+    }
+    case 'breathe': {
+      // 2回吸って(短く2段)、長く吐く。胸の前の光る輪がふくらんで、ゆっくりしぼむ
+      const cyc = 3.2, p = (t % cyc) / cyc;
+      let r;
+      if (p < 0.18) r = lerp(0, 0.65, ease(p / 0.18));
+      else if (p < 0.30) r = lerp(0.65, 1, ease((p - 0.18) / 0.12));
+      else r = lerp(1, 0, ease((p - 0.30) / 0.70));
+      const glowC = side === 'sero';
+      ctx.save(); ctx.strokeStyle = glowC ? C.amber : C.gray; ctx.lineWidth = 7; ctx.globalAlpha = 0.35 + 0.5 * r;
+      if (glowC) { ctx.shadowColor = C.amberGlow; ctx.shadowBlur = 40; }
+      ctx.beginPath(); ctx.arc(cx, FLOOR - 270, 60 + 85 * r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      const P = mixPose(POSES.stand, POSES.breathe, r);
+      const Pp = drawFig(ctx, cx, FLOOR - 150, s, P, side);
+      // 吐く息(口から右へ流れる線)
+      if (p >= 0.30) {
+        const hx = cx + Pp.head[0] * s + 46, hy = FLOOR - 150 + Pp.head[1] * s + 10;
+        ctx.save(); ctx.strokeStyle = glowC ? 'rgba(255,210,140,0.95)' : 'rgba(180,180,180,0.6)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+        for (let i = 0; i < 3; i++) { const q = clamp((p - 0.30) / 0.70 - i * 0.15); if (q <= 0) continue; ctx.globalAlpha = Math.sin(q * Math.PI);
+          ctx.beginPath(); ctx.moveTo(hx + q * 30, hy + (i - 1) * 16); ctx.quadraticCurveTo(hx + q * 90, hy + (i - 1) * 16 - 14 * Math.sin(t * 3 + i), hx + q * 150, hy + (i - 1) * 22); ctx.stroke(); }
+        ctx.restore();
+      }
+      break;
     }
     default: drawFig(ctx, cx, FLOOR - 150, s, POSES.stand, side);
   }

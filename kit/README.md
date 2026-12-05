@@ -19,7 +19,7 @@ node render.js ... x --still 秒 out.png                              # 1コマ�
 - **中央(場面)に文章を出さない。字幕と同じ内容を中央に文字で出すのは禁止。** 中央はグラフ・図・棒人間のアニメーションで見せ、文字は数字・単位・グラフの軸ラベル・出典だけにする(2026-11-24 本人の指示)
 - tips(今日からできること)は文章になるので使わない。行動は棒人間の演技で見せる
 - グラフの形が論文の実数でない場合は、出典の横に「〜をもとにしたイメージ」と書く。根拠のない割合や数字を図で作らない
-- compare の演技: phone_bed, phone_lie, sleep, awake, phone_stand, phone_sofa, curtain_sun, sun_stretch, walk, read, drink, slump, cheer
+- compare の演技: phone_bed, phone_lie, sleep, awake, phone_stand, phone_sofa, curtain_sun, sun_stretch, walk, read, drink, slump, cheer, breathe(2回吸って長く吐く・光る輪)
 - 声: 青山龍星ノーマル(style 13)、speed 1.12。BGMは自作で声より約8dB下、声で下がる
 - サムネ: 上に極太の見出し(2行まで)、真ん中に比較の絵、下にサブ見出し
 
