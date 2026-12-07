@@ -190,6 +190,29 @@ function act(ctx, name, side, cx, t, T) {
       const P = POSES.read; drawFig(ctx, cx - 70, FLOOR - 82, s, P, side);
       const [hx, hy] = handAt(cx - 70, FLOOR - 82, s, P); book(ctx, hx - 4, hy - 4, 1.2); break;
     }
+    case 'write': {
+      // ベッドの端に座り、メモ帳に「明日やること」を書く。チェック欄つきの行が1本ずつ増える
+      sofa(ctx, cx - 10, FLOOR - 70, 1.2);
+      const P = POSES.read; drawFig(ctx, cx - 70, FLOOR - 82, s, P, side);
+      const [hx, hy] = handAt(cx - 70, FLOOR - 82, s, P);
+      const gl = side === 'sero';
+      ctx.save(); ctx.translate(hx + 44, hy - 8); ctx.scale(0.85, 0.85);
+      ctx.fillStyle = '#f1e6cf'; if (gl) { ctx.shadowColor = C.amberGlow; ctx.shadowBlur = 30; }
+      ctx.beginPath(); ctx.roundRect(-58, -70, 116, 140, 8); ctx.fill(); ctx.shadowBlur = 0;
+      const rows = 4, per = 0.9, n = Math.min(rows, t / per);
+      ctx.strokeStyle = '#3a3128'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (let i = 0; i < rows; i++) {
+        const q = clamp(n - i); if (q <= 0) break; const yy = -44 + i * 30;
+        ctx.strokeRect(-44, yy - 9, 16, 16);
+        ctx.beginPath(); ctx.moveTo(-18, yy); ctx.lineTo(-18 + 60 * q, yy); ctx.stroke();
+      }
+      // ペン先
+      const cur = Math.min(rows - 1, Math.floor(n)), qq = clamp(n - cur);
+      const px = -18 + 60 * qq, py = -44 + cur * 30;
+      ctx.strokeStyle = gl ? C.amber : C.gray; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 26, py - 40 + 3 * Math.sin(t * 20)); ctx.stroke();
+      ctx.restore(); break;
+    }
     case 'drink': {
       const P = mixPose(POSES.stand, POSES.drink, ease(clamp(t / 0.7)));
       drawFig(ctx, cx, FLOOR - 150, s, P, side);
