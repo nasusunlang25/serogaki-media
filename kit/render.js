@@ -213,6 +213,29 @@ function act(ctx, name, side, cx, t, T) {
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 26, py - 40 + 3 * Math.sin(t * 20)); ctx.stroke();
       ctx.restore(); break;
     }
+    case 'music': {
+      // ベッドで目を閉じ、ヘッドホンで静かな音楽。音符がふわっと浮かび、しばらくすると zzz
+      const gl = side === 'sero';
+      bed(ctx, cx, FLOOR - 40, 1.0, gl);
+      drawFig(ctx, cx + 30, FLOOR - 95, 1.05, POSES.stand, side, -Math.PI / 2);
+      const hx = cx + 30 - 157, hy = FLOOR - 95; // 寝ている頭の中心
+      const col = gl ? C.amber : C.gray;
+      ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      if (gl) { ctx.shadowColor = C.amberGlow; ctx.shadowBlur = 24; }
+      ctx.beginPath(); ctx.arc(hx, hy, 46, Math.PI * 0.55, Math.PI * 1.45); ctx.stroke(); // バンド(頭の上側=左)
+      ctx.beginPath(); ctx.roundRect(hx - 14, hy - 62, 26, 30, 8); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(hx - 14, hy + 32, 26, 30, 8); ctx.fill();
+      // 音符
+      ctx.font = `900 58px ${FONT}`;
+      for (let i = 0; i < 3; i++) {
+        const p = (t * 0.32 + i / 3) % 1;
+        ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9;
+        ctx.fillText(i % 2 ? '♪' : '♫', hx - 40 + i * 70 + Math.sin(t * 2 + i) * 18, hy - 90 - p * 200);
+      }
+      ctx.restore();
+      if (t > 2.2) zzz(ctx, cx + 120, FLOOR - 200, t, col);
+      break;
+    }
     case 'drink': {
       const P = mixPose(POSES.stand, POSES.drink, ease(clamp(t / 0.7)));
       drawFig(ctx, cx, FLOOR - 150, s, P, side);
