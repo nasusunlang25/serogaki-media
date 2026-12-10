@@ -236,6 +236,45 @@ function act(ctx, name, side, cx, t, T) {
       if (t > 2.2) zzz(ctx, cx + 120, FLOOR - 200, t, col);
       break;
     }
+    case 'light_on': case 'lights_off': {
+      // 天井の電気の下で寝る。light_on=つけっぱなしで寝返り(…)、lights_off=1秒ほどで電気が消えて暗くなり zzz
+      const gl = side === 'sero';
+      const on = name === 'light_on' ? 1 : 1 - ease(clamp((t - 0.6) / 0.5));
+      const lx = cx, ly = 760;
+      ctx.save();
+      // 光の円すい
+      if (on > 0.01) {
+        const g = ctx.createLinearGradient(0, ly, 0, FLOOR - 20);
+        g.addColorStop(0, `rgba(235,240,255,${0.42 * on})`); g.addColorStop(1, 'rgba(235,240,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(lx - 50, ly + 20); ctx.lineTo(lx + 50, ly + 20); ctx.lineTo(lx + 230, FLOOR - 20); ctx.lineTo(lx - 230, FLOOR - 20); ctx.fill();
+      }
+      // コードとかさ
+      ctx.strokeStyle = C.dim; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(lx, 660); ctx.lineTo(lx, ly - 30); ctx.stroke();
+      ctx.fillStyle = '#4a4f58'; ctx.beginPath(); ctx.moveTo(lx - 22, ly - 30); ctx.lineTo(lx + 22, ly - 30); ctx.lineTo(lx + 60, ly + 14); ctx.lineTo(lx - 60, ly + 14); ctx.fill();
+      // 電球
+      ctx.shadowColor = 'rgba(230,240,255,0.95)'; ctx.shadowBlur = 70 * on;
+      ctx.fillStyle = on > 0.05 ? `rgba(245,248,255,${0.35 + 0.65 * on})` : '#2a2d33';
+      ctx.beginPath(); ctx.arc(lx, ly + 22, 20, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      // 消えたあとの月(窓の外)
+      if (name === 'lights_off') {
+        const m = clamp((t - 1.0) / 0.6);
+        ctx.globalAlpha = m; ctx.fillStyle = C.amber; ctx.shadowColor = C.amberGlow; ctx.shadowBlur = 40;
+        ctx.beginPath(); ctx.arc(cx + 150, 830, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0; ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(cx + 166, 820, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+      bed(ctx, cx, FLOOR - 40, 1.0, gl && on < 0.5);
+      if (name === 'light_on') {
+        const wob = Math.sin(t * 5) * 0.07;
+        drawFig(ctx, cx + 30, FLOOR - 95, 1.05, POSES.stand, side, -Math.PI / 2 + wob);
+        ctx.save(); ctx.fillStyle = C.gray; ctx.font = `900 64px ${FONT}`; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4); ctx.fillText('…', cx - 150, FLOOR - 200); ctx.restore();
+      } else {
+        drawFig(ctx, cx + 30, FLOOR - 95, 1.05, POSES.stand, side, -Math.PI / 2);
+        if (t > 1.3) zzz(ctx, cx - 130, FLOOR - 190, t, gl ? C.amber : C.gray);
+      }
+      break;
+    }
     case 'drink': {
       const P = mixPose(POSES.stand, POSES.drink, ease(clamp(t / 0.7)));
       drawFig(ctx, cx, FLOOR - 150, s, P, side);
