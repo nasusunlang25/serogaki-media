@@ -1,0 +1,843 @@
+"""各エピソードの場面(中央のアニメーション)。文字は数字・単位・ラベルだけ。"""
+import math
+import cairo
+from base import (W, H, WHITE, GRAY, DARK, PINK, RED, BG, clamp, prog, ease_out, ease_io,
+                  back_out, lerp, rrect, text, stick, POSES, mix_pose)
+from figure2 import person2, head_flat, SKIN, HAIR, PANTS
+
+SHIRT_TOP = (0.45, 0.48, 0.58)   # 上(よくある状態): くすんだ色
+SHIRT_BOT = (0.95, 0.36, 0.56)   # 下(良い状態): ピンク
+GRAY_HAIR = (0.72, 0.72, 0.72)
+
+AMBER = (1.0, 0.75, 0.3)
+BLUE = (0.45, 0.75, 1.0)
+FAT = (1.0, 0.84, 0.35)
+
+
+# ---------- 共通パーツ ----------
+def pop(t, a, d=0.5):
+    return back_out(prog(t, a, a + d))
+
+
+def gauge(ctx, x, y, w, val, color, alpha=1.0, label="T", show_alpha=1.0):
+    """横向きのメーター(0〜1)。左にラベル。"""
+    ctx.set_source_rgba(*DARK, show_alpha)
+    rrect(ctx, x, y - 26, w, 52, 14); ctx.fill()
+    if val > 0.01:
+        ctx.set_source_rgba(*color, alpha * show_alpha)
+        rrect(ctx, x, y - 26, max(w * val, 28), 52, 14); ctx.fill()
+    if label:
+        text(ctx, label, x - 34, y + 17, 46, WHITE, show_alpha)
+
+
+def zzz(ctx, x, y, t, a):
+    if a <= 0: return
+    for i in range(3):
+        ph = (t * 0.8 + i / 3) % 1
+        text(ctx, "z", x + ph * 50 + i * 4, y - ph * 90, 30 + i * 10 + ph * 10, BLUE, a * (1 - ph))
+
+
+def bed(ctx, x, y, w, a=1.0):
+    ctx.set_source_rgba(*WHITE, a); ctx.set_line_width(9); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.move_to(x, y - 70); ctx.line_to(x, y + 40)
+    ctx.move_to(x, y); ctx.line_to(x + w, y)
+    ctx.move_to(x + w, y - 30); ctx.line_to(x + w, y + 40); ctx.stroke()
+    rrect(ctx, x + 14, y - 34, 70, 26, 10); ctx.stroke()  # pillow
+
+
+def lying(ctx, hx, hy, pose="neutral", scale=0.7, color=WHITE, a=1.0, shirt=SHIRT_BOT, hair=HAIR):
+    """寝ている人(布団つき)。(hx, hy)=頭の中心。"""
+    if a <= 0: return
+    ctx.new_path()
+    # blanket
+    ctx.set_source_rgba(*shirt, a)
+    rrect(ctx, hx + 30, hy - 30, 290, 62, 24); ctx.fill()
+    ctx.set_source_rgba(1, 1, 1, 0.25 * a)
+    ctx.rectangle(hx + 30, hy - 30, 40, 62); ctx.fill()
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(-math.pi / 2)
+    head_flat(ctx, 0, 0, 32, a, hair, True, "sleep")
+    ctx.restore()
+
+
+def calendar(ctx, cx, cy, day, a=1.0, k=1.0, unit="日目"):
+    if a <= 0: return
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k)
+    ctx.set_source_rgba(*WHITE, a); ctx.set_line_width(7)
+    rrect(ctx, -60, -55, 120, 115, 14); ctx.stroke()
+    ctx.set_source_rgba(*PINK, a); rrect(ctx, -60, -55, 120, 32, 14); ctx.fill()
+    ctx.set_source_rgba(*WHITE, a)
+    for dx in (-30, 30):
+        ctx.move_to(dx, -70); ctx.line_to(dx, -45); ctx.stroke()
+    text(ctx, str(day), 0, 42, 62, WHITE, a)
+    text(ctx, unit, 0, 100, 30, GRAY, a, bold=False)
+    ctx.restore()
+
+
+def clock(ctx, cx, cy, ang, a=1.0, r=60):
+    if a <= 0: return
+    ctx.new_path()
+    ctx.set_source_rgba(*WHITE, a); ctx.set_line_width(8)
+    ctx.arc(cx, cy, r, 0, 2 * math.pi); ctx.stroke()
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.move_to(cx, cy); ctx.line_to(cx + math.sin(ang) * r * 0.5, cy - math.cos(ang) * r * 0.5); ctx.stroke()
+    ctx.move_to(cx, cy); ctx.line_to(cx, cy - r * 0.75); ctx.stroke()
+
+
+def moon(ctx, cx, cy, r, a):
+    if a <= 0: return
+    ctx.set_source_rgba(*AMBER, a); ctx.arc(cx, cy, r, 0, 2 * math.pi); ctx.fill()
+    ctx.set_source_rgba(*BG, 1); ctx.arc(cx + r * 0.45, cy - r * 0.3, r * 0.85, 0, 2 * math.pi); ctx.fill()
+
+
+def checkmark(ctx, cx, cy, k, color=PINK, r=46):
+    if k <= 0: return
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k)
+    ctx.set_source_rgba(*color, 1); ctx.arc(0, 0, r, 0, 2 * math.pi); ctx.fill()
+    ctx.set_source_rgba(*WHITE, 1); ctx.set_line_width(r * 0.22); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.move_to(-r * .45, 0); ctx.line_to(-r * .1, r * .38); ctx.line_to(r * .48, -r * .35); ctx.stroke()
+    ctx.restore()
+
+
+def xmark(ctx, cx, cy, k, r=50):
+    if k <= 0: return
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k)
+    ctx.set_source_rgba(*RED, 1); ctx.set_line_width(r * 0.32); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.move_to(-r, -r); ctx.line_to(r, r); ctx.move_to(r, -r); ctx.line_to(-r, r); ctx.stroke()
+    ctx.restore()
+
+
+def figure(ctx, cx, ground, pose, appear, scale=0.95, dy=0, color=WHITE, shirt=None, belly=0.0, hair=HAIR):
+    if appear <= 0: return
+    ctx.save(); ctx.translate(cx, ground); ctx.scale(appear, appear); ctx.translate(-cx, -ground)
+    person2(ctx, cx, ground + dy, pose, scale=scale, style="D", shirt=shirt or SHIRT_BOT, belly=belly, hair=hair)
+    ctx.restore()
+
+
+def hop(t, start, end, h=40):
+    if start < t < end:
+        return -abs(math.sin(((t - start) % 0.9) / 0.9 * math.pi)) * h
+    return 0
+
+
+# ---------- 02 睡眠 ----------
+def draw02(ctx, t, b):
+    S, E = b.S, b.E
+    for top in (True, False):
+        oy = 0 if top else 960
+        base_y = oy + 600 + (0 if top else 40)
+        ap = ease_out(prog(t, 0.3 if top else 0.5, 0.9 if top else 1.1))
+        wake = ease_io(prog(t, S(5), S(5) + 0.6)) if not top else 0
+        # bed + sleeping figure (bottom figure gets up at the end)
+        bed(ctx, 70, base_y, 380, ap * (1 - wake * 0.6))
+        if wake < 1:
+            ctx.save(); ctx.translate(0, 0)
+            hair = lerp_col(HAIR, GRAY_HAIR, prog(t, S(3), S(3) + 0.8)) if top else HAIR
+            if ap > 0 and wake == 0:
+                lying(ctx, 110, base_y - 40, "neutral", 0.6, WHITE, ap, SHIRT_TOP if top else SHIRT_BOT, hair)
+            ctx.restore()
+        if wake > 0:
+            figure(ctx, 230, base_y + 40, POSES["proud"], wake, 0.85, hop(t, S(5) + 0.6, b.dur - 0.6), shirt=SHIRT_BOT)
+        zzz(ctx, 150, base_y - 90, t, ap * (1 - wake) * (0.4 if top else 1))
+        # hours label above bed
+        hrs = "5" if top else "8"
+        text(ctx, hrs, 200, base_y - 170, 110, WHITE if not top else GRAY, ap * (1 - wake))
+        text(ctx, "時間", 300, base_y - 170, 44, WHITE if not top else GRAY, ap * (1 - wake))
+        # calendar counts 1 -> 7 during line 1
+        ca = ease_out(prog(t, S(1), S(1) + 0.4)) * (1 - prog(t, S(5) - 0.2, S(5) + 0.2))
+        day = 1 + int(6 * clamp((t - S(1) - 0.6) / max(E(1) - S(1) - 1.0, 0.1)))
+        calendar(ctx, 870, oy + 330 + (0 if top else 30), day, ca, 1.0)
+        # T gauge
+        ga = ease_out(prog(t, S(0) + 0.6, S(0) + 1.2))
+        val = 1.0
+        if top:
+            val = lerp(1.0, 0.875, ease_out(prog(t, S(2) + 0.3, S(2) + 1.6)))
+        else:
+            # refill sparkle during line 4
+            pass
+        gx, gy, gw = 560, base_y - 20, 420
+        gauge(ctx, gx, gy, gw, val, PINK if not top else lerp_col(PINK, (0.55, 0.55, 0.55), prog(t, S(2) + 1.0, S(2) + 1.8)), 1, "T", ga)
+        if top:
+            da = ease_out(prog(t, S(2) + 1.0, S(2) + 1.5))
+            if da > 0:
+                text(ctx, "−10〜15%", gx + gw * 0.55, gy + 110, 56, RED, da)
+            aa = ease_out(prog(t, S(3) + 0.3, S(3) + 0.9))
+            if aa > 0:
+                text(ctx, "+10〜15歳", 260, base_y - 260, 60, RED, aa)
+        else:
+            # particles flowing into gauge while sleeping (line 4)
+            pa = prog(t, S(4), S(4) + 0.4) * (1 - prog(t, E(4) + 0.3, E(4) + 0.8))
+            if pa > 0:
+                for i in range(10):
+                    ph = (t * 0.7 + i / 10) % 1
+                    x = lerp(260, gx + gw * 0.5, ph); y = lerp(base_y - 80, gy, ph) - math.sin(ph * math.pi) * 120
+                    ctx.set_source_rgba(*PINK, pa * (1 - abs(ph - 0.5) * 1.6))
+                    ctx.arc(x, y, 9, 0, 2 * math.pi); ctx.fill()
+                moon(ctx, 120, base_y - 300, 46, pa)
+    # line 5: clock rewinds 1 hour on top panel
+    ca = ease_out(prog(t, S(5), S(5) + 0.4))
+    if ca > 0:
+        ang = -2 * math.pi / 12 * ease_io(prog(t, S(5) + 0.4, S(5) + 1.6)) + 2 * math.pi * 11 / 12
+        clock(ctx, 870, 330, ang, ca)
+        text(ctx, "−1", 870, 450, 56, PINK, ca)
+
+
+def lerp_col(a, c, x):
+    return tuple(lerp(p, q, x) for p, q in zip(a, c))
+
+
+# ---------- 03 脂肪 ----------
+def draw03(ctx, t, b):
+    S, E = b.S, b.E
+    RX0, PX = 420, 42.0  # 0..13cm -> 546px
+    for top in (True, False):
+        oy = 0 if top else 960
+        ap = ease_out(prog(t, 0.3 if top else 0.5, 0.9 if top else 1.1))
+        gy = oy + 820 + (0 if top else 40)
+        # figure with belly
+        belly = (1.0 if top else 0.35)
+        if top:
+            belly = lerp(1.0, 0.55, ease_io(prog(t, S(4), S(4) + 1.5)))
+        pose = POSES["neutral"]
+        if not top and t > S(5):
+            pose = mix_pose(POSES["neutral"], POSES["proud"], ease_io(prog(t, S(5), S(5) + 0.5)))
+        figure(ctx, 200, gy, pose, ap, 0.95, hop(t, S(5) + 0.5, b.dur - 0.6) if not top else 0,
+               shirt=SHIRT_TOP if top else SHIRT_BOT, belly=belly)
+        # bar: actual length (dashed outline) + visible part + fat block
+        ry = oy + 560 + (0 if top else 40)
+        ra = ease_out(prog(t, 0.4, 1.0))
+        full = 13.0
+        ctx.set_source_rgba(*GRAY, ra); ctx.set_line_width(4); ctx.set_dash([12, 10])
+        rrect(ctx, RX0, ry - 30, full * PX, 60, 14); ctx.stroke(); ctx.set_dash([])
+        hidden = 0.0
+        fa = ease_out(prog(t, S(1) + 0.3, S(1) + 1.2))
+        if top:
+            hidden_amt = lerp(3.0, 2.2, ease_io(prog(t, S(4), S(4) + 1.5)))
+        else:
+            hidden_amt = 2.2
+        hidden = hidden_amt * fa
+        vis_a = ease_out(prog(t, S(0) + 0.5, S(0) + 1.2))
+        ctx.set_source_rgba(*PINK, vis_a)
+        rrect(ctx, RX0 + hidden * PX, ry - 30, (full - hidden) * PX, 60, 14); ctx.fill()
+        if fa > 0:
+            ctx.set_source_rgba(*FAT, 0.95 * fa)
+            rrect(ctx, RX0 - 40, ry - 70, 40 + hidden * PX + 6, 140, 22); ctx.fill()
+            # dots texture
+            ctx.set_source_rgba(1, 1, 1, 0.35 * fa)
+            for i in range(int(hidden * 3)):
+                ctx.arc(RX0 - 20 + (i * 37) % (hidden * PX + 20), ry - 40 + (i * 53) % 80, 6, 0, 2 * math.pi); ctx.fill()
+        # same-length bracket during line 2
+        sa = prog(t, S(2), S(2) + 0.4) * (1 - prog(t, E(2) + 0.2, E(2) + 0.6))
+        if sa > 0:
+            ctx.set_source_rgba(*WHITE, sa); ctx.set_line_width(5)
+            ctx.move_to(RX0, ry - 85); ctx.line_to(RX0, ry - 100); ctx.line_to(RX0 + full * PX, ry - 100); ctx.line_to(RX0 + full * PX, ry - 85); ctx.stroke()
+            text(ctx, "=", RX0 + full * PX / 2, ry - 120, 70, WHITE, sa)
+        # numbers (line 3): visible length 12.1 -> 12.9 (study)
+        na = ease_out(prog(t, S(3) + 0.8, S(3) + 1.4))
+        if na > 0:
+            v = 12.1 if top else 12.9
+            text(ctx, f"{v}", RX0 + full * PX - 70, ry + 130, 84, WHITE if not top else GRAY, na)
+            text(ctx, "cm", RX0 + full * PX + 40, ry + 130, 40, WHITE if not top else GRAY, na)
+            if not top:
+                pa = ease_out(prog(t, S(3) + 2.6, S(3) + 3.2))
+                if pa > 0:
+                    text(ctx, "+0.8", RX0 + full * PX - 70, ry + 210, 64, PINK, pa)
+                    text(ctx, "46人の平均", RX0 + 170, ry + 130, 40, GRAY, pa)
+    # line 5: juice -> water icon on top panel
+    ja = ease_out(prog(t, S(5), S(5) + 0.4))
+    if ja > 0:
+        sw = ease_io(prog(t, S(5) + 0.8, S(5) + 1.4))
+        cx, cy = 860, 300
+        ctx.set_source_rgba(*WHITE, ja); ctx.set_line_width(7)
+        ctx.move_to(cx - 45, cy - 70); ctx.line_to(cx - 35, cy + 70); ctx.line_to(cx + 35, cy + 70); ctx.line_to(cx + 45, cy - 70); ctx.stroke()
+        col = lerp_col((1.0, 0.55, 0.15), BLUE, sw)
+        ctx.set_source_rgba(*col, ja * 0.9)
+        ctx.move_to(cx - 40, cy - 30); ctx.line_to(cx - 34, cy + 64); ctx.line_to(cx + 34, cy + 64); ctx.line_to(cx + 40, cy - 30); ctx.fill()
+
+
+# ---------- 04 骨盤底筋 ----------
+def chair(ctx, x, y, a):
+    ctx.set_source_rgba(*GRAY, a); ctx.set_line_width(9); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.move_to(x - 70, y); ctx.line_to(x + 70, y)
+    ctx.move_to(x + 70, y); ctx.line_to(x + 70, y - 170)
+    ctx.move_to(x - 60, y); ctx.line_to(x - 60, y + 110)
+    ctx.move_to(x + 60, y); ctx.line_to(x + 60, y + 110); ctx.stroke()
+
+
+SIT = dict(la=(15, 40), ra=(15, 40), ll=80, rl=80, hx=0, hy=0, lean=0, fist=0)
+
+
+def sitting(ctx, x, seat_y, a, glow, color=WHITE, shirt=SHIRT_BOT):
+    if a <= 0: return
+    s = 0.85
+    hip = (x, seat_y - 14)
+    neck = (x, hip[1] - 150 * s)
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    # legs
+    knee = (hip[0] - 100 * s, hip[1] + 4); foot = (knee[0] - 4, knee[1] + 118)
+    ctx.set_source_rgba(*PANTS, a); ctx.set_line_width(34 * s)
+    ctx.move_to(*hip); ctx.line_to(*knee); ctx.stroke(); ctx.set_line_width(30 * s); ctx.move_to(*knee); ctx.line_to(*foot); ctx.stroke()
+    ctx.set_source_rgba(0.95, 0.95, 0.95, a)
+    ctx.save(); ctx.translate(foot[0] - 10, foot[1] + 6); ctx.scale(1.7, 0.75); ctx.arc(0, 0, 13, 0, 2 * math.pi); ctx.restore(); ctx.fill()
+    # torso
+    ctx.set_source_rgba(*shirt, a)
+    rrect(ctx, x - 32 * s, neck[1] + 4, 64 * s, hip[1] - neck[1] + 14, 22 * s); ctx.fill()
+    # arm resting on thigh
+    sho = (x, neck[1] + 20); el = (x - 40 * s, neck[1] + 85); hand = (x - 95 * s, neck[1] + 112)
+    ctx.set_line_width(26 * s); ctx.move_to(*sho); ctx.line_to(*el); ctx.stroke()
+    ctx.set_source_rgba(*SKIN, a); ctx.set_line_width(19 * s); ctx.move_to(*el); ctx.line_to(*hand); ctx.stroke()
+    ctx.arc(hand[0], hand[1], 11 * s, 0, 2 * math.pi); ctx.fill()
+    ctx.set_line_width(18 * s); ctx.move_to(*neck); ctx.line_to(neck[0], neck[1] - 20); ctx.stroke()
+    head_flat(ctx, neck[0] - 4, neck[1] - 50 * s, 38 * s, a, HAIR, True, "smile" if glow > 0.5 else "flat")
+    if glow > 0:
+        for r, al in ((60, 0.25), (40, 0.45), (22, 0.9)):
+            ctx.set_source_rgba(*PINK, glow * al); ctx.arc(hip[0], hip[1] + 10, r * (0.8 + 0.2 * glow), 0, 2 * math.pi); ctx.fill()
+
+
+def draw04(ctx, t, b):
+    S, E = b.S, b.E
+    # top panel: how-to (sitting + squeeze)
+    ap = ease_out(prog(t, 0.3, 0.9))
+    chair(ctx, 300, 640, ap)
+    glow = 0.0
+    if t > S(1) + 0.4:
+        glow = 0.5 + 0.5 * math.sin((t - S(1)) * 4)
+        glow *= prog(t, S(1) + 0.4, S(1) + 0.8)
+        if t > E(1) + 0.3 and t < S(4):
+            glow *= 0.35
+    if t >= S(4):
+        ph = ((t - S(4)) % 2.4) / 2.4
+        glow = 1.0 if ph < 0.65 else 0.15
+    sitting(ctx, 300, 640, ap, glow)
+    # hold timer ring (line 4)
+    ha = ease_out(prog(t, S(4), S(4) + 0.4))
+    if ha > 0:
+        ph = ((t - S(4)) % 2.4) / 2.4
+        fill = min(ph / 0.65, 1.0) if ph < 0.65 else 0
+        cx, cy = 760, 420
+        ctx.set_source_rgba(*DARK, ha); ctx.set_line_width(22); ctx.arc(cx, cy, 110, 0, 2 * math.pi); ctx.stroke()
+        if fill > 0:
+            ctx.set_source_rgba(*PINK, ha); ctx.arc(cx, cy, 110, -math.pi / 2, -math.pi / 2 + 2 * math.pi * fill); ctx.stroke()
+        sec = 1 + int(fill * 3) if fill > 0 else 0
+        text(ctx, str(min(sec, 3)) if fill > 0 else "0", cx, cy + 30, 96, WHITE, ha)
+        text(ctx, "秒", cx, cy + 180, 40, GRAY, ha)
+    # line 0 question: dim figure
+    # bottom panel: 55 people results
+    oy = 960
+    ga = ease_out(prog(t, S(2), S(2) + 0.6))
+    n = 55
+    cols = 11
+    cell = 64
+    gx0, gy0 = W / 2 - cols * cell / 2 + cell / 2, oy + 330
+    col_at = [PINK] * 22 + [(1.0, 0.65, 0.78)] * 19 + [(0.4, 0.4, 0.4)] * 14
+    reveal = ease_out(prog(t, S(3) + 0.3, S(3) + 1.6))
+    for i in range(n):
+        r, c = divmod(i, cols)
+        a = clamp((t - S(2) - 0.2 - i * 0.02) / 0.3) * ga
+        if a <= 0: continue
+        x = gx0 + c * cell; y = gy0 + r * cell * 1.25
+        col = lerp_col((0.75, 0.75, 0.75), col_at[i], reveal)
+        ctx.set_source_rgba(*col, a)
+        ctx.arc(x, y - 16, 12, 0, 2 * math.pi); ctx.fill()
+        rrect(ctx, x - 14, y, 28, 34, 10); ctx.fill()
+    # calendar months during line 2-3
+    ca = ease_out(prog(t, S(2) + 0.6, S(2) + 1.0)) * (1 - prog(t, S(4), S(4) + 0.4))
+    m = 1 + int(5 * clamp((t - S(2) - 1.0) / 3.0))
+    calendar(ctx, 900, 330, m, ca, 0.85, "ヶ月")
+    if reveal > 0:
+        la = ease_out(prog(t, S(3) + 1.0, S(3) + 1.6))
+        ys = oy + 330 + 5 * cell * 1.25 + 60
+        text(ctx, "40%", 250, ys, 72, PINK, la)
+        text(ctx, "正常", 250, ys + 60, 36, GRAY, la, bold=False)
+        text(ctx, "35%", 540, ys, 72, (1.0, 0.65, 0.78), la)
+        text(ctx, "改善", 540, ys + 60, 36, GRAY, la, bold=False)
+        text(ctx, "25%", 830, ys, 72, (0.55, 0.55, 0.55), la)
+        text(ctx, "変化なし", 830, ys + 60, 36, GRAY, la, bold=False)
+    sa = ease_out(prog(t, S(2) + 0.2, S(2) + 0.8))
+    if sa > 0:
+        text(ctx, "55人", W / 2, oy + 290, 44, GRAY, sa)
+
+
+# ---------- 05 サプリ ----------
+def bottle(ctx, x, y, s, col, a):
+    ctx.set_source_rgba(*col, a)
+    rrect(ctx, x - 13 * s, y - 20 * s, 26 * s, 40 * s, 6 * s); ctx.fill()
+    ctx.rectangle(x - 8 * s, y - 28 * s, 16 * s, 8 * s); ctx.fill()
+
+
+def draw05(ctx, t, b):
+    S, E = b.S, b.E
+    # top: supplement guy, coins flying, gauge flat
+    ap = ease_out(prog(t, 0.3, 0.9))
+    gy = 800
+    p = POSES["neutral"]
+    if t > S(5):
+        p = mix_pose(p, POSES["proud"], ease_io(prog(t, S(5) + 0.8, S(5) + 1.3)))
+    figure(ctx, 200, gy, p, ap, 0.95, hop(t, S(5) + 1.3, b.dur - 0.6), shirt=lerp_col(SHIRT_TOP, SHIRT_BOT, prog(t, S(5), S(5) + 0.8)))
+    hold = 1 - ease_io(prog(t, S(5), S(5) + 0.6))
+    if ap > 0 and hold > 0:
+        bottle(ctx, 300, 520, 2.2, PINK, ap * hold)
+    # coins flying away from figure
+    coa = prog(t, S(0) + 0.6, S(0) + 1.0) * (1 - prog(t, S(5), S(5) + 0.5))
+    if coa > 0:
+        for i in range(6):
+            ph = (t * 0.6 + i / 6) % 1
+            x = lerp(320, 980, ph); y = 300 - math.sin(ph * math.pi) * 140 + i * 6
+            ctx.set_source_rgba(*AMBER, coa * (1 - ph))
+            ctx.arc(x, y, 22, 0, 2 * math.pi); ctx.fill()
+            ctx.set_source_rgba(0.6, 0.4, 0.1, coa * (1 - ph)); ctx.set_line_width(4)
+            ctx.arc(x, y, 14, 0, 2 * math.pi); ctx.stroke()
+    ga = ease_out(prog(t, S(0) + 0.8, S(0) + 1.4))
+    wob = 0.5 + 0.01 * math.sin(t * 3)
+    gauge(ctx, 520, 580, 450, wob, (0.55, 0.55, 0.55), 1, "T", ga)
+    # moon + dumbbell at end
+    ea = ease_out(prog(t, S(5) + 0.4, S(5) + 0.9))
+    if ea > 0:
+        moon(ctx, 620, 330, 50, ea)
+        cx, cy = 830, 330
+        ctx.set_source_rgba(*WHITE, ea); ctx.set_line_width(12)
+        ctx.move_to(cx - 60, cy); ctx.line_to(cx + 60, cy); ctx.stroke()
+        for dx in (-60, 60):
+            rrect(ctx, cx + dx - 16, cy - 40, 32, 80, 8); ctx.fill()
+    # bottom: 50 bottles grid
+    oy = 960
+    cols, cell = 10, 84
+    x0, y0 = W / 2 - cols * cell / 2 + cell / 2, oy + 420
+    claim = prog(t, S(2) + 0.2, S(2) + 1.4)
+    data = prog(t, S(3) + 0.4, S(3) + 1.2)
+    nodata = prog(t, S(4) + 0.3, S(4) + 1.1)
+    order = [(i * 7) % 50 for i in range(50)]
+    rank = {v: k for k, v in enumerate(order)}
+    for i in range(50):
+        r, c = divmod(i, cols)
+        a = clamp((t - S(1) - 0.3 - i * 0.025) / 0.3)
+        if a <= 0: continue
+        x = x0 + c * cell; y = y0 + r * cell * 1.15
+        k = rank[i]
+        col = (0.7, 0.7, 0.7)
+        dim = 1.0
+        if data > 0 or nodata > 0:
+            if k < 12:
+                col = PINK
+            elif k < 12 + 31:
+                dim = lerp(1, 0.3, nodata)
+        bottle(ctx, x, y, 1.15, col, a * dim)
+        # claim tag (45 of 50)
+        if k < 45 and claim * 45 > k and data == 0:
+            ctx.set_source_rgba(*PINK, 0.9)
+            ctx.move_to(x + 16, y - 40); ctx.line_to(x + 30, y - 22); ctx.line_to(x + 2, y - 22); ctx.close_path(); ctx.fill()
+        if 12 <= k < 43 and nodata > 0:
+            text(ctx, "?", x, y + 14, 40, WHITE, nodata)
+        if k < 12 and data > 0:
+            checkmark(ctx, x + 20, y - 26, back_out(data), PINK, 14)
+    # labels
+    if claim > 0 and data == 0:
+        text(ctx, "90%", W / 2, oy + 300, 60, PINK, ease_out(claim))
+    if data > 0:
+        text(ctx, "25%", 300, oy + 300, 64, PINK, ease_out(data))
+        text(ctx, "根拠あり", 300, oy + 340, 32, GRAY, ease_out(data), bold=False)
+    if nodata > 0:
+        text(ctx, "62%", 780, oy + 300, 64, WHITE, ease_out(nodata))
+        text(ctx, "データなし", 780, oy + 340, 32, GRAY, ease_out(nodata), bold=False)
+    sa = ease_out(prog(t, S(1) + 0.4, S(1) + 1.0))
+    if sa > 0 and claim == 0:
+        text(ctx, "50種類", W / 2, oy + 300, 50, GRAY, sa)
+
+
+SCENES = {
+    "yoru02": dict(labels=("5時間睡眠", "8時間睡眠"), draw=draw02),
+    "yoru03": dict(labels=("脂肪を減らす前", "脂肪を減らした後"), draw=draw03),
+    "yoru04": dict(labels=("やり方", "55人の結果"), draw=draw04),
+    "yoru05": dict(labels=("サプリを飲む男", "50種類を調べたら"), draw=draw05),
+}
+
+
+# ---------- 06 時間 ----------
+def stopwatch(ctx, cx, cy, r, frac, a=1.0, col=PINK):
+    if a <= 0: return
+    ctx.new_path()
+    ctx.set_source_rgba(*WHITE, a); ctx.set_line_width(10)
+    ctx.arc(cx, cy, r, 0, 2 * math.pi); ctx.stroke()
+    rrect(ctx, cx - 18, cy - r - 34, 36, 24, 6); ctx.fill()
+    if frac > 0:
+        ctx.set_source_rgba(*col, a * 0.85)
+        ctx.move_to(cx, cy); ctx.arc(cx, cy, r - 14, -math.pi / 2, -math.pi / 2 + 2 * math.pi * frac); ctx.close_path(); ctx.fill()
+    ctx.set_source_rgba(*WHITE, a); ctx.set_line_width(7); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ang = -math.pi / 2 + 2 * math.pi * frac
+    ctx.move_to(cx, cy); ctx.line_to(cx + math.cos(ang) * (r - 20), cy + math.sin(ang) * (r - 20)); ctx.stroke()
+
+
+def draw06(ctx, t, b):
+    S, E = b.S, b.E
+    # top: stopwatch counting to 5.4 min with couple figures
+    ap = ease_out(prog(t, 0.3, 0.9))
+    ctx.save(); ctx.translate(0, 0)
+    figure(ctx, 150, 800, POSES["neutral"], ap, 0.8, shirt=SHIRT_BOT)
+    figure(ctx, 280, 800, POSES["neutral"], ap, 0.8, shirt=(0.55, 0.75, 1.0), hair=(0.35, 0.2, 0.12))
+    ctx.restore()
+    if ap > 0:
+        ctx.set_source_rgba(*PINK, ap); heart(ctx, 215, 470, 26)
+    sw = ease_out(prog(t, S(1), S(1) + 0.5))
+    frac = 5.4 / 10 * ease_out(prog(t, S(1) + 0.5, S(2) + 0.6))
+    stopwatch(ctx, 720, 520, 170, frac, sw)
+    mins = 10 * frac
+    if sw > 0:
+        na = ease_out(prog(t, S(2), S(2) + 0.4))
+        text(ctx, f"{mins:.1f}", 720, 790, 84, WHITE if na > 0 else GRAY, sw)
+        text(ctx, "分", 840, 790, 40, WHITE, sw)
+        ga = ease_out(prog(t, S(1) + 0.3, S(1) + 0.9))
+        text(ctx, "500組", 720, 300, 44, GRAY, ga)
+    # bottom: age bars (line 3) then range (line 4)
+    oy = 960
+    aa = ease_out(prog(t, S(3), S(3) + 0.5)) * (1 - prog(t, S(4) - 0.1, S(4) + 0.3))
+    if aa > 0:
+        rows = [("18〜30歳", 6.5), ("31〜50歳", 5.4), ("51歳〜", 4.3)]
+        for i, (lab, v) in enumerate(rows):
+            y = oy + 380 + i * 150
+            g = ease_out(prog(t, S(3) + 0.3 + i * 0.5, S(3) + 1.0 + i * 0.5))
+            text(ctx, lab, 250, y + 16, 40, WHITE, aa, align="right")
+            ctx.set_source_rgba(*DARK, aa); rrect(ctx, 290, y - 28, 600, 56, 14); ctx.fill()
+            ctx.set_source_rgba(*PINK, aa); rrect(ctx, 290, y - 28, max(600 * v / 7 * g, 28), 56, 14); ctx.fill()
+            text(ctx, f"{v}", 290 + 600 * v / 7 * g + 70, y + 18, 50, WHITE, aa * g)
+    ra = ease_out(prog(t, S(4), S(4) + 0.5))
+    if ra > 0:
+        # log-scale range 0.55..44.1 min with 80x
+        def X(m): return 140 + 800 * (math.log(m) - math.log(0.4)) / (math.log(60) - math.log(0.4))
+        y = oy + 520
+        span = ease_out(prog(t, S(4) + 0.3, S(4) + 2.0))
+        x0, x1 = X(0.55), lerp(X(0.55), X(44.1), span)
+        ctx.set_source_rgba(*PINK, ra); ctx.set_line_width(16); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.move_to(x0, y); ctx.line_to(x1, y); ctx.stroke()
+        for xx, lab in ((x0, "33秒"), (X(44.1), "44分")):
+            if xx <= x1 + 1:
+                ctx.set_source_rgba(*WHITE, ra); ctx.arc(xx, y, 20, 0, 2 * math.pi); ctx.fill()
+                text(ctx, lab, xx, y + 90, 46, WHITE, ra)
+        xm = X(5.4)
+        ctx.set_source_rgba(*GRAY, ra); ctx.set_line_width(4); ctx.move_to(xm, y - 60); ctx.line_to(xm, y + 30); ctx.stroke()
+        text(ctx, "5.4分", xm, y - 80, 36, GRAY, ra)
+        ka = ease_out(prog(t, S(4) + 2.0, S(4) + 2.6))
+        if ka > 0:
+            text(ctx, "80倍", W / 2, oy + 380, 110, PINK, ka)
+    # line 5: two figures with heart (bottom)
+    fa = ease_out(prog(t, S(5), S(5) + 0.6))
+    if fa > 0:
+        ctx.set_source_rgba(0, 0, 0, fa); ctx.rectangle(0, oy + 230, W, 690); ctx.fill()
+        p = mix_pose(POSES["neutral"], POSES["proud"], ease_io(prog(t, S(5) + 0.4, S(5) + 0.9)))
+        figure(ctx, 420, oy + 860, p, fa, 0.95, hop(t, S(5) + 0.9, b.dur - 0.6), shirt=SHIRT_BOT)
+        figure(ctx, 660, oy + 860, p, fa, 0.95, hop(t, S(5) + 1.2, b.dur - 0.6), shirt=(0.55, 0.75, 1.0), hair=(0.35, 0.2, 0.12))
+        ctx.set_source_rgba(*PINK, fa); heart(ctx, 540, oy + 420, 50 + 6 * math.sin(t * 5))
+
+
+def heart(ctx, cx, cy, s):
+    ctx.new_path()
+    ctx.move_to(cx, cy + s * 0.9)
+    ctx.curve_to(cx - s * 1.6, cy - s * 0.2, cx - s * 0.7, cy - s * 1.3, cx, cy - s * 0.45)
+    ctx.curve_to(cx + s * 0.7, cy - s * 1.3, cx + s * 1.6, cy - s * 0.2, cx, cy + s * 0.9)
+    ctx.fill()
+
+
+# ---------- 07 朝立ち ----------
+def draw07(ctx, t, b):
+    S, E = b.S, b.E
+    # top: sleeping person + hypnogram with REM blocks
+    ap = ease_out(prog(t, 0.3, 0.9))
+    wake = ease_io(prog(t, S(3) + 0.3, S(3) + 1.0))
+    bed(ctx, 70, 330, 380, ap)
+    if wake < 1:
+        lying(ctx, 110, 290, "neutral", 0.6, WHITE, ap * (1 - wake), SHIRT_BOT, HAIR)
+        zzz(ctx, 150, 250, t, ap * (1 - wake))
+    if wake > 0:
+        figure(ctx, 230, 380, POSES["neutral"], wake, 0.6, shirt=SHIRT_BOT)
+        sa = wake
+        ctx.set_source_rgba(*AMBER, sa); ctx.arc(110, 150, 40, 0, 2 * math.pi); ctx.fill()
+        ctx.set_line_width(6)
+        for k in range(8):
+            a2 = k * math.pi / 4
+            ctx.move_to(110 + math.cos(a2) * 55, 150 + math.sin(a2) * 55); ctx.line_to(110 + math.cos(a2) * 75, 150 + math.sin(a2) * 75); ctx.stroke()
+    # hypnogram (right/top area) — REM periods ~ every 90 min, getting longer
+    ha = ease_out(prog(t, S(1), S(1) + 0.6))
+    gx0, gx1, gy = 120, 980, 640
+    if ha > 0:
+        draw = ease_out(prog(t, S(1) + 0.3, S(2) + 1.5))
+        ctx.set_source_rgba(*GRAY, ha); ctx.set_line_width(3)
+        ctx.move_to(gx0, gy + 120); ctx.line_to(gx1, gy + 120); ctx.stroke()
+        text(ctx, "入眠", gx0, gy + 165, 30, GRAY, ha, bold=False)
+        text(ctx, "朝", gx1, gy + 165, 30, GRAY, ha, bold=False)
+        rem = [(0.17, 0.05), (0.37, 0.07), (0.58, 0.09), (0.80, 0.11), (0.97, 0.03)]
+        # stage line
+        pts = []
+        for i in range(101):
+            x = i / 100
+            depth = 0.5 + 0.5 * math.cos(2 * math.pi * x / 0.21)
+            depth *= (1 - 0.6 * x)
+            r_on = any(s0 <= x <= s0 + w for s0, w in rem)
+            y = gy - 10 if r_on else gy + 20 + depth * 80
+            pts.append((gx0 + (gx1 - gx0) * x, y))
+        n = int(len(pts) * draw)
+        if n > 1:
+            ctx.set_source_rgba(*WHITE, ha); ctx.set_line_width(5)
+            ctx.move_to(*pts[0])
+            for p_ in pts[1:n]: ctx.line_to(*p_)
+            ctx.stroke()
+        hl = ease_out(prog(t, S(2), S(2) + 0.8))
+        for s0, w in rem:
+            if s0 <= draw:
+                x = gx0 + (gx1 - gx0) * s0; ww = (gx1 - gx0) * w
+                ctx.set_source_rgba(*PINK, ha * (0.35 + 0.5 * hl)); rrect(ctx, x, gy - 60, ww, 40, 10); ctx.fill()
+                if hl > 0:
+                    text(ctx, "↑", x + ww / 2, gy - 75, 44, PINK, hl)
+        if hl > 0:
+            text(ctx, "レム睡眠", gx0 + 60, gy - 110, 36, PINK, hl, align="left")
+        # morning wake marker
+        if wake > 0:
+            x = gx0 + (gx1 - gx0) * 0.985
+            ctx.set_source_rgba(*AMBER, wake); ctx.arc(x, gy - 40, 22, 0, 2 * math.pi); ctx.fill()
+    # bottom: age decline (illustrative)
+    oy = 960
+    ba = ease_out(prog(t, S(4), S(4) + 0.5))
+    if ba > 0:
+        ages = ["20代", "40代", "60代", "70代"]
+        vals = [1.0, 0.8, 0.6, 0.45]
+        for i, (ag, v) in enumerate(zip(ages, vals)):
+            x = 230 + i * 210
+            g = ease_out(prog(t, S(4) + 0.3 + i * 0.35, S(4) + 1.0 + i * 0.35))
+            h = 380 * v * g
+            ctx.set_source_rgba(*PINK, ba * (1 - i * 0.15)); rrect(ctx, x - 60, oy + 800 - h, 120, h, 14); ctx.fill()
+            text(ctx, ag, x, oy + 860, 40, WHITE, ba)
+        text(ctx, "イメージ", 980, oy + 340, 28, GRAY, ba, align="right", bold=False)
+    # intro bottom figure (lines 0-3): healthy man, check
+    ia = ease_out(prog(t, 0.5, 1.1)) * (1 - prog(t, S(4) - 0.2, S(4) + 0.2))
+    if ia > 0:
+        figure(ctx, 300, oy + 860, POSES["neutral"], ia, 0.95, shirt=SHIRT_BOT)
+        ck = back_out(prog(t, S(1) + 1.0, S(1) + 1.5))
+        if ck > 0:
+            checkmark(ctx, 720, oy + 560, ck, PINK, 90)
+            text(ctx, "健康な男性", 720, oy + 730, 46, WHITE, ck)
+    # end: moon + sun + checklist icons
+    ea = ease_out(prog(t, S(5), S(5) + 0.5))
+    if ea > 0:
+        ctx.set_source_rgba(0, 0, 0, ea); ctx.rectangle(0, oy + 300, W, 620); ctx.fill()
+        p = mix_pose(POSES["neutral"], POSES["proud"], ease_io(prog(t, S(5) + 0.4, S(5) + 0.9)))
+        figure(ctx, 300, oy + 860, p, ea, 0.95, hop(t, S(5) + 0.9, b.dur - 0.6), shirt=SHIRT_BOT)
+        moon(ctx, 720, oy + 500, 70, ea)
+        ctx.set_source_rgba(*WHITE, ea); ctx.set_line_width(12)
+        cx, cy = 720, oy + 700
+        ctx.move_to(cx - 60, cy); ctx.line_to(cx + 60, cy); ctx.stroke()
+        for dx in (-60, 60):
+            rrect(ctx, cx + dx - 16, cy - 40, 32, 80, 8); ctx.fill()
+
+
+# ---------- 08 有酸素運動 ----------
+RUN_A = dict(la=(150, 60), ra=(20, 120), ll=40, rl=-10, hx=6, hy=0, lean=8, fist=1)
+RUN_B = dict(la=(20, 120), ra=(150, 60), ll=-10, rl=40, hx=6, hy=0, lean=8, fist=1)
+SIT2 = dict(la=(25, 70), ra=(25, 70), ll=70, rl=70, hx=0, hy=10, lean=-6, fist=0)
+
+
+def draw08(ctx, t, b):
+    S, E = b.S, b.E
+    # top: blood vessel (artery) narrowing vs open, then sofa guy
+    ap = ease_out(prog(t, 0.3, 0.9))
+    # vessel graphic top-right
+    va = ease_out(prog(t, S(1), S(1) + 0.5))
+    def vessel(cx, cy, open_, a, label):
+        if a <= 0: return
+        ctx.set_source_rgba(0.85, 0.25, 0.3, a); rrect(ctx, cx - 220, cy - 60, 440, 120, 60); ctx.fill()
+        ctx.set_source_rgba(*FAT, a); rrect(ctx, cx - 220, cy - 60, 440, 60 * (1 - open_), 30); ctx.fill()
+        rrect(ctx, cx - 220, cy + 60 - 60 * (1 - open_), 440, 60 * (1 - open_), 30); ctx.fill()
+        for i in range(5):
+            ph = (t * (0.3 + 0.7 * open_) + i / 5) % 1
+            ctx.set_source_rgba(1, 0.55, 0.6, a); ctx.arc(cx - 200 + 400 * ph, cy, 12 + 10 * open_, 0, 2 * math.pi); ctx.fill()
+        text(ctx, label, cx, cy + 120, 36, GRAY, a, bold=False)
+    vessel(680, 480, 0.35, va, "血管")
+    figure(ctx, 200, 800, mix_pose(POSES["neutral"], POSES["worried"], ease_io(prog(t, S(1), S(1) + 0.6))), ap, 0.95, shirt=SHIRT_TOP)
+    # bottom: running guy + weekly blocks
+    oy = 960
+    ra = ease_out(prog(t, 0.5, 1.1))
+    run = t > S(3)
+    if run:
+        ph = (math.sin((t - S(3)) * 9) + 1) / 2
+        p = mix_pose(RUN_A, RUN_B, ph)
+        dy = -abs(math.sin((t - S(3)) * 9)) * 14
+    else:
+        p = POSES["neutral"]; dy = 0
+    if t > S(5) + 0.6:
+        p = mix_pose(p, POSES["proud"], ease_io(prog(t, S(5) + 0.6, S(5) + 1.1)))
+    figure(ctx, 200, oy + 860, p, ra, 0.95, dy, shirt=SHIRT_BOT)
+    wa = ease_out(prog(t, S(3), S(3) + 0.5))
+    if wa > 0:
+        days = ["月", "火", "水", "木", "金", "土", "日"]
+        on = [0, 2, 4, 5]
+        for i, d in enumerate(days):
+            x = 440 + i * 85; y = oy + 420
+            fill = ease_out(prog(t, S(3) + 0.6 + on.index(i) * 0.6, S(3) + 1.2 + on.index(i) * 0.6)) if i in on else 0
+            ctx.set_source_rgba(*DARK, wa); rrect(ctx, x - 34, y, 68, 200, 12); ctx.fill()
+            if fill > 0:
+                ctx.set_source_rgba(*PINK, wa); rrect(ctx, x - 34, y + 200 * (1 - fill), 68, 200 * fill, 12); ctx.fill()
+                text(ctx, "40", x, y - 18, 34, WHITE, fill)
+            text(ctx, d, x, y + 250, 34, WHITE, wa, bold=False)
+        ta = ease_out(prog(t, S(4), S(4) + 0.6))
+        if ta > 0:
+            text(ctx, "160", 640, oy + 800, 110, PINK, ta)
+            text(ctx, "分/週", 800, oy + 800, 44, WHITE, ta, align="left")
+        ma = ease_out(prog(t, S(3) + 2.6, S(3) + 3.2))
+        calendar(ctx, 930, oy + 330, 6 if ma > 0 else 0, ma, 0.8, "ヶ月")
+    # top vessel opens while running
+    oa = ease_out(prog(t, S(4), S(4) + 0.6))
+    if oa > 0:
+        ctx.set_source_rgba(0, 0, 0, oa); ctx.rectangle(440, 380, 520, 260); ctx.fill()
+        vessel(680, 480, lerp(0.35, 1.0, ease_io(prog(t, S(4), S(4) + 1.5))), oa, "血管")
+
+
+# ---------- 09 サウナ ----------
+def thermometer(ctx, cx, cy, level, a, col=RED):
+    if a <= 0: return
+    ctx.set_source_rgba(*WHITE, a); ctx.set_line_width(8)
+    rrect(ctx, cx - 26, cy - 200, 52, 230, 26); ctx.stroke()
+    ctx.arc(cx, cy + 50, 44, 0, 2 * math.pi); ctx.stroke()
+    ctx.set_source_rgba(*col, a); ctx.arc(cx, cy + 50, 32, 0, 2 * math.pi); ctx.fill()
+    h = 200 * level
+    rrect(ctx, cx - 14, cy + 20 - h, 28, h + 20, 14); ctx.fill()
+
+
+def draw09(ctx, t, b):
+    S, E = b.S, b.E
+    # top: sauna guy with heat waves, thermometer, calendar 3 months
+    ap = ease_out(prog(t, 0.3, 0.9))
+    ctx.set_source_rgba(0.45, 0.28, 0.16, ap)
+    for i in range(4):
+        rrect(ctx, 40, 860 - i * 30 - 6, 400, 12, 6); ctx.fill()
+    figure(ctx, 230, 800, POSES["neutral"], ap, 0.85, shirt=(0.95, 0.95, 0.95))
+    if ap > 0:
+        for i in range(3):
+            ph = (t * 0.6 + i / 3) % 1
+            x = 120 + i * 110
+            ctx.set_source_rgba(1, 0.5, 0.3, ap * (1 - ph) * 0.8); ctx.set_line_width(7)
+            ctx.move_to(x, 380 - ph * 120)
+            for k in range(1, 6):
+                ctx.line_to(x + (14 if k % 2 else -14), 380 - ph * 120 - k * 24)
+            ctx.stroke()
+    ta = ease_out(prog(t, S(1), S(1) + 0.5))
+    thermometer(ctx, 600, 520, 0.85, ta)
+    if ta > 0:
+        text(ctx, "80〜90℃", 600, 820, 44, WHITE, ta)
+        text(ctx, "15分×週2", 840, 340, 42, WHITE, ta)
+        m = 1 + int(2 * clamp((t - S(1) - 1.0) / 3.5))
+        calendar(ctx, 840, 560, m, ta, 0.9, "ヶ月")
+    # line 3: +3℃
+    pa = ease_out(prog(t, S(3), S(3) + 0.5))
+    if pa > 0:
+        text(ctx, "+3℃", 600, 260, 84, RED, pa)
+    # bottom: sperm count bar 223 -> 93 -> back
+    oy = 960
+    ba = ease_out(prog(t, S(1) + 1.0, S(1) + 1.6))
+    if ba > 0:
+        v = 223.0
+        v = lerp(223, 93, ease_io(prog(t, S(2) + 0.5, S(2) + 2.5)))
+        v = lerp(v, 223, ease_io(prog(t, S(4) + 0.3, S(4) + 1.8)))
+        x0, wmax, y = 160, 760, oy + 560
+        ctx.set_source_rgba(*DARK, ba); rrect(ctx, x0, y - 40, wmax, 80, 18); ctx.fill()
+        col = lerp_col(PINK, (0.55, 0.55, 0.55), prog(t, S(2) + 0.5, S(2) + 2.5) * (1 - prog(t, S(4) + 0.3, S(4) + 1.8)))
+        ctx.set_source_rgba(*col, ba); rrect(ctx, x0, y - 40, wmax * v / 223, 80, 18); ctx.fill()
+        text(ctx, f"{int(round(v))}", x0 + wmax * v / 223 - 60, y - 70, 80, WHITE, ba)
+        text(ctx, "百万", x0 + wmax * v / 223 + 40, y - 70, 36, GRAY, ba, align="left")
+        text(ctx, "精子の数", x0, y + 100, 40, GRAY, ba, align="left", bold=False)
+        # tadpoles
+        n = int(12 * v / 223)
+        for i in range(12):
+            al = ba if i < n else ba * 0.12
+            x = 220 + (i % 6) * 120 + math.sin(t * 4 + i) * 10; yy = oy + 760 + (i // 6) * 80
+            ctx.set_source_rgba(1, 1, 1, al); ctx.arc(x, yy, 13, 0, 2 * math.pi); ctx.fill()
+            ctx.set_line_width(5); ctx.move_to(x - 13, yy)
+            ctx.curve_to(x - 35, yy - 12 * math.sin(t * 8 + i), x - 50, yy + 12 * math.sin(t * 8 + i), x - 70, yy); ctx.stroke()
+        ra = ease_out(prog(t, S(4) + 0.3, S(4) + 0.8))
+        if ra > 0:
+            calendar(ctx, 960, oy + 340, 6, ra, 0.75, "ヶ月後")
+    # end: sauna dimmed, couple heart
+    ea = ease_out(prog(t, S(5), S(5) + 0.5))
+    if ea > 0:
+        ctx.set_source_rgba(0, 0, 0, ea); ctx.rectangle(0, 200, W, 720); ctx.fill()
+        figure(ctx, 380, 820, mix_pose(POSES["neutral"], POSES["proud"], ease_io(prog(t, S(5) + 0.4, S(5) + 0.9))), ea, 0.85, shirt=SHIRT_BOT)
+        figure(ctx, 620, 820, POSES["neutral"], ea, 0.85, shirt=(0.55, 0.75, 1.0), hair=(0.35, 0.2, 0.12))
+        ctx.set_source_rgba(*PINK, ea); heart(ctx, 500, 400, 46)
+
+
+# ---------- 10 禁煙 ----------
+def cigarette(ctx, x, y, a, lit=True, t=0):
+    if a <= 0: return
+    ctx.set_source_rgba(0.95, 0.95, 0.95, a); rrect(ctx, x, y - 12, 150, 24, 6); ctx.fill()
+    ctx.set_source_rgba(0.85, 0.55, 0.3, a); rrect(ctx, x, y - 12, 44, 24, 6); ctx.fill()
+    if lit:
+        ctx.set_source_rgba(1, 0.4, 0.2, a); ctx.arc(x + 152, y, 10, 0, 2 * math.pi); ctx.fill()
+        for i in range(3):
+            ph = (t * 0.7 + i / 3) % 1
+            ctx.set_source_rgba(0.7, 0.7, 0.7, a * (1 - ph) * 0.7)
+            ctx.arc(x + 160 + math.sin(ph * 6 + i) * 14, y - 30 - ph * 120, 12 + ph * 16, 0, 2 * math.pi); ctx.fill()
+
+
+def draw10(ctx, t, b):
+    S, E = b.S, b.E
+    for top in (True, False):
+        oy = 0 if top else 960
+        ap = ease_out(prog(t, 0.3 if top else 0.5, 0.9 if top else 1.1))
+        gy = oy + 820 + (0 if top else 40)
+        p = POSES["neutral"]
+        if not top:
+            p = mix_pose(p, POSES["proud"], ease_io(prog(t, S(2) + 0.5, S(2) + 1.0)))
+        else:
+            p = mix_pose(p, POSES["worried"], ease_io(prog(t, S(3) + 0.3, S(3) + 0.9)))
+        figure(ctx, 200, gy, p, ap, 0.95, hop(t, S(2) + 1.0, S(3)) if not top else 0, shirt=SHIRT_TOP if top else SHIRT_BOT)
+        if top:
+            cigarette(ctx, 300, gy - 330, ap, True, t)
+        else:
+            if ap > 0:
+                cigarette(ctx, 300, gy - 330, ap * 0.6, False)
+                xmark(ctx, 375, gy - 330, back_out(prog(t, S(0) + 1.5, S(0) + 2.0)), 50)
+        # 1 year calendar
+        ca = ease_out(prog(t, S(1) + 0.3, S(1) + 0.8))
+        m = 1 + int(11 * clamp((t - S(1) - 0.8) / max(E(1) - S(1) - 1.0, 0.1)))
+        calendar(ctx, 900, oy + 300 + (0 if top else 40), m, ca, 0.8, "ヶ月")
+        # result
+        ry = oy + 600 + (0 if top else 40)
+        if not top:
+            ra = ease_out(prog(t, S(2) + 0.2, S(2) + 0.8))
+            if ra > 0:
+                g = ease_out(prog(t, S(2) + 0.4, S(2) + 1.6))
+                ctx.set_source_rgba(*DARK, ra); rrect(ctx, 460, ry - 40, 480, 80, 18); ctx.fill()
+                ctx.set_source_rgba(*PINK, ra); rrect(ctx, 460, ry - 40, max(480 * 0.25 * g, 30), 80, 18); ctx.fill()
+                text(ctx, "25%以上", 700, ry + 140, 84, PINK, ra)
+                text(ctx, "改善", 700, ry + 210, 40, GRAY, ra, bold=False)
+        else:
+            ra = ease_out(prog(t, S(3), S(3) + 0.6))
+            if ra > 0:
+                ctx.set_source_rgba(*DARK, ra); rrect(ctx, 460, ry - 40, 480, 80, 18); ctx.fill()
+                text(ctx, "0人", 700, ry + 140, 84, GRAY, ra)
+                text(ctx, "改善", 700, ry + 210, 40, GRAY, ra, bold=False)
+    # line 4: vessel damaged by smoke (top overlay)
+    va = ease_out(prog(t, S(4), S(4) + 0.5)) * (1 - prog(t, S(5), S(5) + 0.4))
+    if va > 0:
+        ctx.set_source_rgba(0, 0, 0, va); ctx.rectangle(420, 200, 660, 720); ctx.fill()
+        cx, cy = 720, 480
+        ctx.set_source_rgba(0.85, 0.25, 0.3, va); rrect(ctx, cx - 240, cy - 60, 480, 120, 60); ctx.fill()
+        ctx.set_source_rgba(0.35, 0.3, 0.3, va)
+        for i in range(6):
+            ctx.arc(cx - 200 + i * 80, cy - 50 + (i % 2) * 100, 26, 0, 2 * math.pi); ctx.fill()
+        for i in range(3):
+            ph = (t * 0.25 + i / 3) % 1
+            ctx.set_source_rgba(1, 0.55, 0.6, va); ctx.arc(cx - 220 + 440 * ph, cy, 12, 0, 2 * math.pi); ctx.fill()
+        text(ctx, "血管", cx, cy + 130, 36, GRAY, va, bold=False)
+    # end: -1 per day
+    ea = ease_out(prog(t, S(5), S(5) + 0.5))
+    if ea > 0:
+        cx, cy = 720, 480
+        ctx.set_source_rgba(0, 0, 0, ea); ctx.rectangle(420, 200, 660, 720); ctx.fill()
+        cigarette(ctx, cx - 75, cy, ea, False)
+        text(ctx, "−1本", cx, cy + 140, 90, PINK, ea)
+        text(ctx, "/日", cx + 130, cy + 140, 40, WHITE, ea, align="left")
+
+
+SCENES.update({
+    "yoru06": dict(labels=("500組の平均", "人によって全然ちがう"), draw=draw06),
+    "yoru07": dict(labels=("寝ている間", "健康な男性なら"), draw=draw07),
+    "yoru08": dict(labels=("運動しない", "週160分の有酸素運動"), draw=draw08),
+    "yoru09": dict(labels=("サウナに通う", "精子の数"), draw=draw09, thumb_t=lambda b: b.E(3)),
+    "yoru10": dict(labels=("吸い続けた人", "やめた人"), draw=draw10),
+})
