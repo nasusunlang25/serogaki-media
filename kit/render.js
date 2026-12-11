@@ -416,7 +416,7 @@ function sceneStat(ctx, sc, t) {
   const txt = (sc.prefix || '') + (sc.decimals ? v.toFixed(sc.decimals) : Math.round(v)) + (sc.suffix || '');
   const col = C[sc.color || 'amber'];
   ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.shadowColor = col === C.blue ? C.blueGlow : C.amberGlow; ctx.shadowBlur = 50;
-  ctx.font = `900 200px ${FONT}`; ctx.fillText(txt, W / 2, 860 + (1 - clamp(t / 0.4)) * 40);
+  ctx.font = `900 ${sc.size || 200}px ${FONT}`; ctx.fillText(txt, W / 2, 860 + (1 - clamp(t / 0.4)) * 40);
   ctx.shadowBlur = 0; ctx.textAlign = 'left';
   act(ctx, sc.act || 'cheer', sc.color === 'blue' ? 'dopa' : 'sero', W / 2, t, 0);
 }

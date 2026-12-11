@@ -1,0 +1,222 @@
+{
+  "id": "sero17",
+  "slug": "6時間睡眠は徹夜1日分",
+  "question": "6時間睡眠×2週間＝徹夜何日分？",
+  "questionHl": [
+    {
+      "w": "6時間睡眠",
+      "c": "blue"
+    },
+    {
+      "w": "徹夜何日分",
+      "c": "amber"
+    }
+  ],
+  "counters": {
+    "left": {
+      "label": "毎晩の睡眠",
+      "from": 6,
+      "to": 6,
+      "unit": "時間"
+    },
+    "right": {
+      "label": "毎晩の睡眠",
+      "from": 8,
+      "to": 8,
+      "unit": "時間"
+    }
+  },
+  "scenes": [
+    {
+      "type": "stat",
+      "from": 14,
+      "to": 14,
+      "prefix": "6時間×",
+      "suffix": "日",
+      "size": 150,
+      "color": "blue",
+      "act": "phone_bed"
+    },
+    {
+      "type": "compare",
+      "left": "phone_bed",
+      "right": "sleep"
+    },
+    {
+      "type": "crowd",
+      "to": 48,
+      "suffix": "人"
+    },
+    {
+      "type": "stat",
+      "from": 0,
+      "to": 1,
+      "prefix": "徹夜",
+      "suffix": "日分",
+      "size": 190,
+      "color": "blue",
+      "act": "slump"
+    },
+    {
+      "type": "bars",
+      "items": [
+        {
+          "label": "毎晩8時間",
+          "value": 0.06,
+          "valueText": "ほぼ0",
+          "color": "amber"
+        },
+        {
+          "label": "毎晩6時間",
+          "value": 1,
+          "valueText": "徹夜1日分",
+          "color": "blue"
+        },
+        {
+          "label": "毎晩4時間",
+          "value": 2,
+          "valueText": "徹夜2日分",
+          "color": "blue"
+        }
+      ],
+      "source": "Van Dongen et al. (2003) SLEEP 注意力・記憶のテスト"
+    },
+    {
+      "type": "compare",
+      "left": "phone_stand",
+      "right": "sun_stretch"
+    },
+    {
+      "type": "compare",
+      "left": "phone_bed",
+      "right": "sleep"
+    }
+  ],
+  "lines": [
+    {
+      "scene": 0,
+      "text": "毎日6時間睡眠を2週間。脳は、徹夜何日分になると思う？",
+      "sub": "毎日6時間睡眠を2週間\n脳は、徹夜何日分になると思う？",
+      "hl": [
+        {
+          "w": "6時間睡眠",
+          "c": "blue"
+        },
+        {
+          "w": "徹夜何日分",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 1,
+      "text": "ドパガキは、スマホで夜ふかしして6時間。",
+      "sub": "ドパガキは\nスマホで夜ふかしして6時間",
+      "hl": [
+        {
+          "w": "6時間",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 1,
+      "text": "セロガキは、8時間しっかり寝る。",
+      "sub": "セロガキは\n8時間しっかり寝る",
+      "hl": [
+        {
+          "w": "8時間",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 2,
+      "text": "ペンシルベニア大学が、48人の睡眠を、2週間管理しました。",
+      "sub": "ペンシルベニア大学が\n48人の睡眠を2週間管理した",
+      "hl": [
+        {
+          "w": "48人",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 3,
+      "text": "答えは、徹夜1日分。",
+      "sub": "答えは、徹夜1日分",
+      "hl": [
+        {
+          "w": "徹夜1日分",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 4,
+      "text": "4時間だと、徹夜2日分まで、注意力や記憶が落ちました。",
+      "sub": "4時間だと、徹夜2日分まで\n注意力や記憶が落ちた",
+      "hl": [
+        {
+          "w": "徹夜2日分",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 5,
+      "text": "しかも本人は、眠気をあまり感じていなかった。",
+      "sub": "しかも本人は\n眠気をあまり感じていなかった",
+      "hl": [
+        {
+          "w": "感じていなかった",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 6,
+      "text": "今夜は、スマホを置いて、いつもより30分早く布団へ。",
+      "sub": "今夜は、スマホを置いて\nいつもより30分早く布団へ",
+      "hl": [
+        {
+          "w": "30分早く",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 6,
+      "text": "毎日20時に更新。",
+      "sub": "毎日20時に更新。",
+      "hl": [
+        {
+          "w": "20時",
+          "c": "amber"
+        }
+      ]
+    }
+  ],
+  "thumb": {
+    "title": "6時間睡眠×2週間\n＝徹夜何日分？",
+    "hl": [
+      {
+        "w": "6時間睡眠",
+        "c": "blue"
+      },
+      {
+        "w": "徹夜何日分",
+        "c": "amber"
+      }
+    ],
+    "sub": "48人の脳を2週間調べた研究",
+    "subHl": [
+      {
+        "w": "48人",
+        "c": "amber"
+      }
+    ],
+    "t": 2.0
+  },
+  "caption": "captions/sero17.txt"
+}
