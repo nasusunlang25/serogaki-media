@@ -1,0 +1,229 @@
+{
+  "id": "sero18",
+  "slug": "昼寝は10分",
+  "question": "昼寝、何分がいちばん効く？",
+  "questionHl": [
+    {
+      "w": "昼寝",
+      "c": "amber"
+    },
+    {
+      "w": "何分",
+      "c": "amber"
+    }
+  ],
+  "counters": {
+    "left": {
+      "label": "昼寝",
+      "from": 0,
+      "to": 0,
+      "unit": "分"
+    },
+    "right": {
+      "label": "昼寝",
+      "from": 0,
+      "to": 10,
+      "unit": "分"
+    }
+  },
+  "scenes": [
+    {
+      "type": "stat",
+      "from": 5,
+      "to": 30,
+      "prefix": "昼寝",
+      "suffix": "分？",
+      "size": 160,
+      "color": "amber",
+      "act": "sleep"
+    },
+    {
+      "type": "compare",
+      "left": "phone_sofa",
+      "right": "sleep"
+    },
+    {
+      "type": "crowd",
+      "to": 24,
+      "suffix": "人"
+    },
+    {
+      "type": "stat",
+      "from": 0,
+      "to": 10,
+      "prefix": "たった",
+      "suffix": "分",
+      "size": 190,
+      "color": "amber",
+      "act": "cheer"
+    },
+    {
+      "type": "stat",
+      "from": 0,
+      "to": 155,
+      "prefix": "最大",
+      "suffix": "分",
+      "size": 180,
+      "color": "amber",
+      "act": "read"
+    },
+    {
+      "type": "bars",
+      "items": [
+        {
+          "label": "5分",
+          "value": 4,
+          "valueText": "ほぼなし",
+          "color": "blue"
+        },
+        {
+          "label": "10分",
+          "value": 155,
+          "valueText": "155分",
+          "color": "amber"
+        },
+        {
+          "label": "20分",
+          "value": 125,
+          "valueText": "125分",
+          "color": "amber"
+        },
+        {
+          "label": "30分",
+          "value": 155,
+          "valueText": "ぼーっと",
+          "color": "blue"
+        }
+      ],
+      "source": "昼寝のあと効果が続いた時間(30分は直後に低下)  Brooks & Lack (2006) SLEEP"
+    },
+    {
+      "type": "compare",
+      "left": "phone_sofa",
+      "right": "sleep"
+    }
+  ],
+  "lines": [
+    {
+      "scene": 0,
+      "text": "昼寝って、何分がいちばん効くと思う？",
+      "sub": "昼寝って\n何分がいちばん効くと思う？",
+      "hl": [
+        {
+          "w": "何分",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 1,
+      "text": "ドパガキは、昼休みもずっとスマホ。",
+      "sub": "ドパガキは\n昼休みもずっとスマホ",
+      "hl": [
+        {
+          "w": "スマホ",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 1,
+      "text": "セロガキは、ちょっとだけ昼寝。",
+      "sub": "セロガキは\nちょっとだけ昼寝",
+      "hl": [
+        {
+          "w": "昼寝",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 2,
+      "text": "オーストラリアの大学が、寝不足の24人で、昼寝の長さをくらべました。",
+      "sub": "オーストラリアの大学が\n寝不足の24人で昼寝の長さをくらべた",
+      "hl": [
+        {
+          "w": "24人",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 3,
+      "text": "答えは、たった10分。",
+      "sub": "答えは、たった10分",
+      "hl": [
+        {
+          "w": "10分",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 4,
+      "text": "起きてすぐ頭がさえて、効果は最大155分続きました。",
+      "sub": "起きてすぐ頭がさえて\n効果は最大155分続いた",
+      "hl": [
+        {
+          "w": "155分",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 5,
+      "text": "30分だと、起きた直後はかえってぼーっとしました。",
+      "sub": "30分だと、起きた直後は\nかえってぼーっとした",
+      "hl": [
+        {
+          "w": "ぼーっと",
+          "c": "blue"
+        }
+      ]
+    },
+    {
+      "scene": 6,
+      "text": "今日の昼は、タイマーをかけて、10分だけ眠ろう。",
+      "sub": "今日の昼は、タイマーをかけて\n10分だけ眠ろう",
+      "hl": [
+        {
+          "w": "10分だけ",
+          "c": "amber"
+        }
+      ]
+    },
+    {
+      "scene": 6,
+      "text": "毎日20時に更新。",
+      "sub": "毎日20時に更新。",
+      "hl": [
+        {
+          "w": "20時",
+          "c": "amber"
+        }
+      ]
+    }
+  ],
+  "thumb": {
+    "title": "昼寝\n10分？30分？\nどっちが効く？",
+    "hl": [
+      {
+        "w": "10分",
+        "c": "amber"
+      },
+      {
+        "w": "30分",
+        "c": "blue"
+      }
+    ],
+    "sub": "寝不足の24人でくらべた研究",
+    "subHl": [
+      {
+        "w": "24人",
+        "c": "amber"
+      }
+    ],
+    "t": 2.0
+  },
+  "caption": "captions/sero18.txt"
+}
