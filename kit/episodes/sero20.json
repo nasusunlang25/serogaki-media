@@ -1,0 +1,39 @@
+{
+  "id": "sero20",
+  "slug": "冷水シャワー30秒",
+  "question": "シャワーの最後、30秒だけ冷水に",
+  "questionHl": [
+    { "w": "30秒", "c": "amber" },
+    { "w": "冷水", "c": "amber" }
+  ],
+  "counters": {
+    "left": { "label": "冷水", "from": 0, "to": 0, "unit": "秒" },
+    "right": { "label": "冷水", "from": 0, "to": 30, "unit": "秒" }
+  },
+  "scenes": [
+    { "type": "stat", "from": 29, "to": 29, "prefix": "−", "suffix": "%", "size": 210, "y": 700, "color": "amber", "act": "shower" },
+    { "type": "compare", "left": "phone_bed", "right": "shower" },
+    { "type": "crowd", "to": 3018, "suffix": "人" },
+    { "type": "stat", "from": 90, "to": 30, "prefix": "", "suffix": "秒でOK", "size": 170, "color": "amber", "act": "cheer" },
+    { "type": "stat", "from": 0, "to": 64, "prefix": "", "suffix": "%", "size": 200, "y": 700, "color": "amber", "act": "shower" },
+    { "type": "compare", "left": "phone_bed", "right": "shower" }
+  ],
+  "lines": [
+    { "scene": 0, "text": "シャワーの最後を30秒だけ冷たくしたら、仕事を休んだ日が29%減った。", "sub": "シャワーの最後30秒を冷たくしたら\n仕事を休んだ日が29%減った", "hl": [ { "w": "29%", "c": "amber" }, { "w": "30秒", "c": "amber" } ] },
+    { "scene": 1, "text": "ドパガキは、朝から布団でスマホ。", "sub": "ドパガキは\n朝から布団でスマホ", "hl": [ { "w": "スマホ", "c": "blue" } ] },
+    { "scene": 1, "text": "セロガキは、シャワーの最後だけ冷水。", "sub": "セロガキは\nシャワーの最後だけ冷水", "hl": [ { "w": "冷水", "c": "amber" } ] },
+    { "scene": 2, "text": "オランダの3018人を、くじで分けて、30日間ためした実験です。", "sub": "オランダの3,018人をくじで分け\n30日間ためした実験", "hl": [ { "w": "3,018人", "c": "amber" } ] },
+    { "scene": 3, "text": "冷たい時間は、30秒でも90秒でも、効果は同じくらい。", "sub": "冷水は30秒でも90秒でも\n効果は同じくらい", "hl": [ { "w": "30秒", "c": "amber" } ] },
+    { "scene": 4, "text": "しかも、64%が実験のあとも続けていました。", "sub": "しかも64%が\n実験のあとも続けていた", "hl": [ { "w": "64%", "c": "amber" } ] },
+    { "scene": 5, "text": "今日のシャワーは、最後の30秒だけ冷たくしてみよう。", "sub": "今日のシャワーは\n最後の30秒だけ冷たくしてみよう", "hl": [ { "w": "30秒だけ", "c": "amber" } ] },
+    { "scene": 5, "text": "毎日20時に更新。", "sub": "毎日20時に更新。", "hl": [ { "w": "20時", "c": "amber" } ] }
+  ],
+  "thumb": {
+    "title": "冷水30秒で\n休む日が29%減",
+    "hl": [ { "w": "29%", "c": "amber" }, { "w": "30秒", "c": "amber" } ],
+    "sub": "オランダ3,018人の実験",
+    "subHl": [ { "w": "3,018人", "c": "amber" } ],
+    "t": 1.6
+  },
+  "caption": "captions/sero20.txt"
+}

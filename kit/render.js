@@ -275,6 +275,25 @@ function act(ctx, name, side, cx, t, T) {
       }
       break;
     }
+    case 'shower': {
+      // シャワーの最後だけ冷水。冷たい水のすじが落ち、最初はブルッと震えて、そのあと伸びをする
+      const gl = side === 'sero';
+      const hx = cx + 10, hy = FLOOR - 495;
+      ctx.save(); ctx.strokeStyle = gl ? '#6b5a44' : C.dim; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx + 150, FLOOR + 10); ctx.lineTo(cx + 150, hy - 40); ctx.lineTo(hx + 20, hy - 40); ctx.lineTo(hx + 20, hy - 20); ctx.stroke();
+      ctx.fillStyle = '#4a4f58'; ctx.beginPath(); ctx.roundRect(hx - 44, hy - 22, 88, 22, 8); ctx.fill();
+      const rng = (i) => Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1);
+      ctx.strokeStyle = 'rgba(150,210,255,0.75)'; ctx.lineWidth = 4; ctx.shadowColor = 'rgba(150,210,255,0.8)'; ctx.shadowBlur = 12;
+      for (let i = 0; i < 18; i++) {
+        const p = (t * 1.9 + rng(i)) % 1; const xx = hx - 38 + (i % 9) * 9.5 + (p * (i % 9 - 4) * 9);
+        const yy = hy + 6 + p * 470; ctx.globalAlpha = 0.9 * (1 - p * 0.6);
+        ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + (i % 9 - 4) * 0.8, yy + 30); ctx.stroke();
+      }
+      ctx.restore();
+      const sh = t < 1.2 ? Math.sin(t * 55) * 5 : 0;
+      const P = mixPose(POSES.stand, POSES.armsup, ease(clamp((t - 1.2) / 0.6)));
+      drawFig(ctx, cx + sh, FLOOR - 150, s, P, side); break;
+    }
     case 'drink': {
       const P = mixPose(POSES.stand, POSES.drink, ease(clamp(t / 0.7)));
       drawFig(ctx, cx, FLOOR - 150, s, P, side);
@@ -416,7 +435,7 @@ function sceneStat(ctx, sc, t) {
   const txt = (sc.prefix || '') + (sc.decimals ? v.toFixed(sc.decimals) : Math.round(v)) + (sc.suffix || '');
   const col = C[sc.color || 'amber'];
   ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.shadowColor = col === C.blue ? C.blueGlow : C.amberGlow; ctx.shadowBlur = 50;
-  ctx.font = `900 ${sc.size || 200}px ${FONT}`; ctx.fillText(txt, W / 2, 860 + (1 - clamp(t / 0.4)) * 40);
+  ctx.font = `900 ${sc.size || 200}px ${FONT}`; ctx.fillText(txt, W / 2, (sc.y || 860) + (1 - clamp(t / 0.4)) * 40);
   ctx.shadowBlur = 0; ctx.textAlign = 'left';
   act(ctx, sc.act || 'cheer', sc.color === 'blue' ? 'dopa' : 'sero', W / 2, t, 0);
 }
