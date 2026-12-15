@@ -841,3 +841,125 @@ SCENES.update({
     "yoru09": dict(labels=("サウナに通う", "精子の数"), draw=draw09, thumb_t=lambda b: b.E(3)),
     "yoru10": dict(labels=("吸い続けた人", "やめた人"), draw=draw10),
 })
+
+
+# ---------- 11 考える回数 ----------
+def tally(ctx, cx, cy, n, a, press=0.0, s=1.0):
+    """手持ちのカウンター(数取器)。press=0〜1でボタンが沈む。"""
+    if a <= 0: return
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s)
+    ctx.set_source_rgba(*PINK, a); rrect(ctx, 20, -150 + 18 * press, 60, 60, 14); ctx.fill()
+    ctx.set_source_rgba(0.78, 0.80, 0.85, a); ctx.arc(0, 0, 112, 0, 2 * math.pi); ctx.fill()
+    ctx.set_source_rgba(0.55, 0.58, 0.65, a); ctx.set_line_width(8); ctx.arc(0, 0, 112, 0, 2 * math.pi); ctx.stroke()
+    ctx.set_source_rgba(0.08, 0.08, 0.1, a); rrect(ctx, -88, -42, 176, 84, 12); ctx.fill()
+    text(ctx, n, 0, 23, 62, WHITE, a)
+    ctx.restore()
+
+
+def onigiri(ctx, cx, cy, s, a):
+    ctx.set_source_rgba(*WHITE, a); ctx.set_line_join(cairo.LINE_JOIN_ROUND); ctx.set_line_width(s * 0.5)
+    ctx.new_path(); ctx.move_to(cx, cy - s * 0.65); ctx.line_to(cx + s * 0.7, cy + s * 0.55); ctx.line_to(cx - s * 0.7, cy + s * 0.55); ctx.close_path()
+    ctx.fill_preserve(); ctx.stroke()
+    ctx.set_source_rgba(0.12, 0.2, 0.16, a); ctx.rectangle(cx - s * 0.32, cy + s * 0.15, s * 0.64, s * 0.65); ctx.fill()
+
+
+def draw11(ctx, t, b):
+    S, E = b.S, b.E
+    oy = 960
+    # 上: 考えごとが止まらない男。ウワサどおりなら8,000回以上
+    ap = ease_out(prog(t, 0.3, 0.9))
+    pose = mix_pose(POSES["neutral"], POSES["worried"], ease_io(prog(t, S(1), S(1) + 0.6)))
+    pose = mix_pose(pose, POSES["neutral"], ease_io(prog(t, S(3), S(3) + 0.6)))
+    figure(ctx, 230, 830, pose, ap, 0.95, shirt=SHIRT_TOP)
+    ba = ease_out(prog(t, 0.5, 1.0))
+    false_ = ease_out(prog(t, S(3) + 0.2, S(3) + 0.8))
+    if ba > 0:
+        ctx.set_source_rgba(*DARK, ba)
+        for x, y, r in ((330, 490, 13), (372, 448, 22)):
+            ctx.arc(x, y, r, 0, 2 * math.pi); ctx.fill()
+        rrect(ctx, 400, 230, 600, 400, 90); ctx.fill()
+        # 吹き出しの中: 1個のハート → どんどん増えるハート
+        one = 1 - prog(t, S(1), S(1) + 0.3)
+        if one > 0:
+            ctx.set_source_rgba(*PINK, ba * one); heart(ctx, 590, 430, 64 + 8 * math.sin(t * 6))
+            text(ctx, "7", 775, 465, 130, WHITE, ba * one)
+            text(ctx, "秒に1回", 775, 545, 46, WHITE, ba * one)
+        k = prog(t, S(1) + 0.2, E(1) - 0.3)
+        cols, rows = 14, 8
+        n = int(cols * rows * k)
+        g = lerp_col(PINK, (0.42, 0.42, 0.46), false_)
+        ctx.set_source_rgba(*g, ba)
+        for i in range(n):
+            heart(ctx, 453 + (i % cols) * 38, 282 + (i // cols) * 43, 12)
+    ca = ease_out(prog(t, S(1) + 0.1, S(1) + 0.5))
+    if ca > 0:
+        v = int(8000 * ease_io(prog(t, S(1) + 0.2, E(1) - 0.3)))
+        col = lerp_col(WHITE, GRAY, false_)
+        text(ctx, f"{v:,}", 640, 765, 100, col, ca)
+        text(ctx, "回以上", 850, 765, 44, col, ca)
+    xmark(ctx, 700, 432, pop(t, S(3) + 0.4), 120)
+
+    # 下: カウンターで1週間数える
+    ia = ease_out(prog(t, 0.6, 1.2)) * (1 - prog(t, S(3) - 0.15, S(3) + 0.15))
+    if ia > 0:
+        run = clamp((t - S(2) - 0.3) / max(E(2) - S(2) - 0.4, 0.1))
+        cnt = int(133 * run)  # 19回×7日のイメージ
+        press = max(0, math.sin(19 * run * 2 * math.pi)) if 0 < run < 1 else 0
+        ctx.push_group()
+        figure(ctx, 230, oy + 850, POSES["neutral"], 1, 0.95, shirt=SHIRT_BOT)
+        tally(ctx, 560, oy + 620, f"{cnt:04d}", 1, press, 1.25)
+        da = ease_out(prog(t, S(2) + 0.2, S(2) + 0.7))
+        calendar(ctx, 880, oy + 600, 1 + int(6 * run), da, 1.0)
+        text(ctx, "283人", 560, oy + 400, 64, WHITE, da)
+        text(ctx, "イメージ", 560, oy + 835, 32, GRAY, da, bold=False)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(ia)
+    # 中央値の棒グラフ
+    aa = ease_out(prog(t, S(3) + 0.15, S(3) + 0.45)) * (1 - prog(t, S(4) - 0.15, S(4) + 0.1))
+    if aa > 0:
+        ctx.push_group()
+        for i, (v, st) in enumerate(((19, 0.5), (18, 1.9), (11, 2.6))):
+            y = oy + 400 + i * 165
+            g = ease_out(prog(t, S(3) + st, S(3) + st + 0.7))
+            show = ease_out(prog(t, S(3) + st - 0.3, S(3) + st))
+            if i == 0:
+                ctx.set_source_rgba(*PINK, show); heart(ctx, 150, y, 40)
+            elif i == 1:
+                onigiri(ctx, 150, y, 42, show)
+            else:
+                moon(ctx, 150, y, 40, show)
+            c = PINK if i == 0 else (0.5, 0.5, 0.56)
+            ctx.set_source_rgba(*DARK, show); rrect(ctx, 230, y - 42, 600, 84, 18); ctx.fill()
+            if g > 0.05:
+                ctx.set_source_rgba(*c, show); rrect(ctx, 230, y - 42, 600 * v / 20 * g, 84, 18); ctx.fill()
+            text(ctx, f"{int(round(v * g))}", 905, y + 30, 84 if i == 0 else 70, WHITE, show)
+            text(ctx, "回", 985, y + 28, 38, WHITE, show)
+        text(ctx, "男性の1日の回数(中央値)", W / 2, oy + 860, 36, GRAY, 1, bold=False)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(aa)
+    # 1回の人と388回の人
+    ra = ease_out(prog(t, S(4) + 0.1, S(4) + 0.4)) * (1 - prog(t, S(5) - 0.05, S(5) + 0.18))
+    if ra > 0:
+        ctx.push_group()
+        ctx.set_source_rgba(*PINK, 1); heart(ctx, 230, oy + 560, 14 * pop(t, S(4) + 0.5))
+        text(ctx, "1", 215, oy + 850, 110, WHITE, ease_out(prog(t, S(4) + 0.4, S(4) + 0.8)))
+        text(ctx, "回", 290, oy + 850, 44, WHITE, ease_out(prog(t, S(4) + 0.4, S(4) + 0.8)))
+        mid = lerp(S(4), E(4), 0.48)
+        k = ease_io(prog(t, mid, E(4) - 0.8)); n = int(388 * k)
+        ctx.set_source_rgba(*PINK, 1)
+        for i in range(n):
+            heart(ctx, 432 + (i % 28) * 20.5, oy + 345 + (i // 28) * 28, 8)
+        na = ease_out(prog(t, mid + 0.2, mid + 0.4))
+        text(ctx, f"{n}", 690, oy + 850, 130, PINK, na)
+        text(ctx, "回", 850, oy + 850, 48, WHITE, na)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(ra)
+    # 最後: 比べなくていい2人
+    fa = ease_out(prog(t, S(5) + 0.18, S(5) + 0.6))
+    if fa > 0:
+        p = mix_pose(POSES["neutral"], POSES["proud"], ease_io(prog(t, S(5) + 0.4, S(5) + 0.9)))
+        figure(ctx, 250, oy + 850, p, fa, 0.95, hop(t, S(5) + 0.9, b.dur - 0.6), shirt=SHIRT_BOT)
+        figure(ctx, 830, oy + 850, p, fa, 0.95, hop(t, S(5) + 1.2, b.dur - 0.6), shirt=(0.55, 0.75, 1.0), hair=(0.35, 0.2, 0.12))
+        m = lerp(S(5), E(5), 0.5)
+        c = int(3 * prog(t, m, E(5) + 0.4))
+        tally(ctx, 540, oy + 620, f"{c:04d}", fa, max(0, math.sin(3 * prog(t, m, E(5) + 0.4) * 2 * math.pi)), 1.15)
+
+
+SCENES["yoru11"] = dict(labels=("7秒に1回のウワサ", "数えてみたら"), draw=draw11, thumb_t=lambda b: b.E(3) - 0.3)
