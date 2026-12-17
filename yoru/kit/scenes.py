@@ -963,3 +963,151 @@ def draw11(ctx, t, b):
 
 
 SCENES["yoru11"] = dict(labels=("7秒に1回のウワサ", "数えてみたら"), draw=draw11, thumb_t=lambda b: b.E(3) - 0.3)
+
+
+# ---------- 12 カップルの平均回数 ----------
+SHIRT_2 = (0.55, 0.75, 1.0)
+HAIR_2 = (0.35, 0.2, 0.12)
+
+
+def couple(ctx, x1, x2, ground, pose, a, scale=0.85, dy1=0, dy2=0, dull=False):
+    figure(ctx, x1, ground, pose, a, scale, dy1, shirt=SHIRT_TOP if dull else SHIRT_BOT)
+    if a > 0:  # 2人目は長めの髪
+        ctx.set_source_rgba(*HAIR_2, a)
+        s = scale
+        hy = ground + dy2 - 372 * s + pose["hy"] * s
+        rrect(ctx, x2 - 41 * s + pose["hx"] * s, hy - 10 * s, 82 * s, 84 * s, 22 * s); ctx.fill()
+    figure(ctx, x2, ground, pose, a, scale, dy2, shirt=(0.40, 0.47, 0.60) if dull else SHIRT_2, hair=HAIR_2)
+
+
+def axes12(ctx, x0, y0, w, h, a):
+    ctx.set_source_rgba(*GRAY, a); ctx.set_line_width(6); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.move_to(x0, y0 - h); ctx.line_to(x0, y0); ctx.line_to(x0 + w, y0); ctx.stroke()
+
+
+def draw12(ctx, t, b):
+    S, E = b.S, b.E
+    oy = 960
+    # ---- 上: 2人と1週間 → 「多いほど幸せ」の思い込み
+    ap = ease_out(prog(t, 0.2, 0.8))
+    chart_t = S(2) + 0.1
+    ng = ease_out(prog(t, S(3) + 0.3, S(3) + 0.9))
+    pose = mix_pose(POSES["neutral"], POSES["proud"], ease_io(prog(t, chart_t, chart_t + 0.6)))
+    pose = mix_pose(pose, POSES["worried"], ease_io(prog(t, S(3) + 0.3, S(3) + 0.9)))
+    couple(ctx, 122, 342, 840, pose, ap, 0.85, dull=True)
+    wk = ease_out(prog(t, 0.4, 0.9)) * (1 - prog(t, chart_t - 0.2, chart_t + 0.1))
+    if wk > 0:
+        ctx.push_group()
+        ans = prog(t, S(1) + 1.0, S(1) + 1.2)
+        for i, d in enumerate("月火水木金土日"):
+            x = 462 + i * 80
+            k = pop(t, 0.5 + i * 0.07, 0.35)
+            if k <= 0: continue
+            ctx.set_source_rgba(*DARK, 1); rrect(ctx, x, 560, 70, 110, 14); ctx.fill()
+            text(ctx, d, x + 35, 540, 34, GRAY, 1, bold=False)
+            if ans <= 0:
+                ctx.set_source_rgba(*PINK, 0.35 + 0.65 * max(0, math.sin(t * 5 - i * 0.9))); heart(ctx, x + 35, 615, 20)
+            elif i == 5:
+                ctx.set_source_rgba(*PINK, 1); heart(ctx, x + 35, 615, 26 * pop(t, S(1) + 1.0))
+        text(ctx, "週", 525, 435, 64, WHITE)
+        if ans <= 0:
+            text(ctx, "?", 715, 440, 190, PINK)
+        else:
+            text(ctx, "約1", 710, 440, 160, PINK, ans)
+        text(ctx, "回", 895, 435, 64, WHITE)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(wk)
+    ca = ease_out(prog(t, chart_t + 0.1, chart_t + 0.5))
+    if ca > 0:
+        x0, y0, w, h = 500, 740, 500, 440
+        axes12(ctx, x0, y0, w, h, ca)
+        col = lerp_col(PINK, (0.42, 0.42, 0.46), ng)
+        g = ease_io(prog(t, chart_t + 0.4, chart_t + 1.8))
+        ctx.set_source_rgba(*col, ca); ctx.set_line_width(16)
+        if g > 0.01:
+            ctx.move_to(x0 + 30, y0 - 40); ctx.line_to(x0 + 30 + 440 * g, y0 - 40 - 360 * g); ctx.stroke()
+            heart(ctx, x0 + 30 + 440 * g, y0 - 40 - 360 * g, 34)
+        text(ctx, "幸福度", x0 + 8, y0 - h - 22, 34, GRAY, ca, bold=False)
+        text(ctx, "回数", x0 + w - 30, y0 + 48, 34, GRAY, ca, bold=False)
+        text(ctx, "イメージ", x0 + 60, y0 + 48, 30, GRAY, ca, bold=False)
+        xmark(ctx, x0 + 250, y0 - 215, pop(t, S(3) + 0.4), 110)
+
+    # ---- 下1: 3万人
+    sw = lerp(S(2), E(2), 0.42)   # 人の群れ → グラフ
+    ga = ease_out(prog(t, 0.5, 1.0)) * (1 - prog(t, sw - 0.2, sw + 0.1))
+    if ga > 0:
+        ctx.push_group()
+        cols, rows = 15, 5
+        lit = prog(t, S(2), sw - 0.3)
+        for i in range(cols * rows):
+            x = 120 + (i % cols) * 60; y = oy + 330 + (i // cols) * 88
+            on = i < cols * rows * lit
+            ctx.set_source_rgba(*(PINK if on else (0.30, 0.30, 0.34)), 1)
+            ctx.new_path(); ctx.arc(x, y, 15, 0, 2 * math.pi); ctx.fill()
+            rrect(ctx, x - 20, y + 18, 40, 42, 14); ctx.fill()
+        na = ease_out(prog(t, S(2), S(2) + 0.3))
+        text(ctx, f"{int(30645 * ease_out(lit)):,}", 510, oy + 850, 110, WHITE, na)
+        text(ctx, "人", 775, oy + 850, 52, WHITE, na)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(ga)
+    # ---- 下2: 週1回で頭打ちのグラフ
+    gr = ease_out(prog(t, sw + 0.1, sw + 0.4)) * (1 - prog(t, S(4) - 0.15, S(4) + 0.1))
+    if gr > 0:
+        ctx.push_group()
+        x0, y0, w, h = 130, oy + 780, 850, 440
+        axes12(ctx, x0, y0, w, h, 1)
+        xm, ym = x0 + 430, y0 - 340
+        up = ease_io(prog(t, sw + 0.3, E(2) - 0.2))
+        fl = ease_io(prog(t, S(3) + 0.5, E(3) - 0.3))
+        if up >= 1:
+            ctx.set_source_rgba(*WHITE, 0.6); ctx.set_line_width(4); ctx.set_dash([12, 12])
+            ctx.move_to(xm, ym); ctx.line_to(xm, y0); ctx.stroke(); ctx.set_dash([])
+        ctx.set_line_width(18); ctx.set_line_join(cairo.LINE_JOIN_ROUND); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.set_source_rgba(*PINK, 1)
+        px, py = x0 + 30, y0 - 50
+        ctx.move_to(px, py)
+        for i in range(1, 41):
+            u = up * i / 40
+            px = lerp(x0 + 30, xm, u); py = lerp(y0 - 50, ym, math.sin(u * math.pi / 2) * 0.35 + u * 0.65)
+            ctx.line_to(px, py)
+        ctx.stroke()
+        if fl > 0:
+            ctx.set_source_rgba(0.75, 0.75, 0.8, 1)
+            px = lerp(xm, x0 + w - 50, fl); py = ym
+            ctx.move_to(xm, ym); ctx.line_to(px, py); ctx.stroke()
+        ctx.set_source_rgba(*PINK, 1); heart(ctx, px, py, 36)
+        text(ctx, "幸福度", x0 + 20, y0 - h - 22, 34, GRAY, bold=False)
+        text(ctx, "月1回未満", x0 + 80, y0 + 52, 34, GRAY, bold=False)
+        text(ctx, "週1回", xm, y0 + 58, 54, WHITE, prog(t, E(2) - 0.5, E(2) - 0.2))
+        text(ctx, "週4回以上", x0 + w - 70, y0 + 52, 34, GRAY, bold=False)
+        text(ctx, "イメージ", W / 2, oy + 900, 30, GRAY, bold=False)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(gr)
+    # ---- 下3: 満足度の差の比較(効果量 d=.91 と .42)
+    da = ease_out(prog(t, S(4) + 0.1, S(4) + 0.4)) * (1 - prog(t, S(5) - 0.05, S(5) + 0.15))
+    if da > 0:
+        ctx.push_group()
+        mid = lerp(S(4), E(4), 0.50)
+        for i, (v, st, l1, c) in enumerate(((0.91, S(4) + 0.4, "月1回未満 → 週1回", PINK),
+                                            (0.42, mid, "年収 約2万ドル → 約6万ドル", (0.5, 0.5, 0.56)))):
+            y = oy + 450 + i * 220
+            sh = ease_out(prog(t, st - 0.25, st)); g = ease_out(prog(t, st, st + 0.9))
+            text(ctx, l1, 110, y - 72, 48, WHITE, sh, align="left")
+            ctx.set_source_rgba(*DARK, sh); rrect(ctx, 110, y - 42, 860, 92, 18); ctx.fill()
+            if g > 0.03:
+                ctx.set_source_rgba(*c, sh); rrect(ctx, 110, y - 42, 860 * v * g, 92, 18); ctx.fill()
+        text(ctx, "生活満足度の差(335人の調査)", W / 2, oy + 830, 36, GRAY, 1, bold=False)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(da)
+    # ---- 下4: 2人で話す
+    fa = ease_out(prog(t, S(5) + 0.15, S(5) + 0.55))
+    if fa > 0:
+        m = lerp(S(5), E(5), 0.5)
+        couple(ctx, 330, 750, oy + 850, POSES["neutral"], fa, 0.95, hop(t, m, b.dur - 0.6, 26), hop(t, m + 0.3, b.dur - 0.6, 26))
+        for i, bx in enumerate((330, 750)):
+            k = pop(t, m + i * 0.45)
+            if k > 0:
+                ctx.save(); ctx.translate(bx, oy + 335); ctx.scale(k, k)
+                ctx.set_source_rgba(*WHITE, 1); rrect(ctx, -105, -75, 210, 120, 46); ctx.fill()
+                ctx.move_to(-20, 40); ctx.line_to(20, 40); ctx.line_to(0, 74); ctx.close_path(); ctx.fill()
+                ctx.set_source_rgba(*(PINK if i == 0 else SHIRT_2), 1); heart(ctx, 0, -15, 34)
+                ctx.restore()
+
+
+SCENES["yoru12"] = dict(labels=("多いほど幸せ？", "3万人を調べたら"), draw=draw12, thumb_t=lambda b: b.E(3) - 0.28)
