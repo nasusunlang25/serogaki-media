@@ -1111,3 +1111,142 @@ def draw12(ctx, t, b):
 
 
 SCENES["yoru12"] = dict(labels=("多いほど幸せ？", "3万人を調べたら"), draw=draw12, thumb_t=lambda b: b.E(3) - 0.28)
+
+
+# ---------- 13 精子の数は50年で半分以下に ----------
+def tadpole(ctx, x, y, t, i, a, col=WHITE, k=1.0):
+    if a <= 0: return
+    ctx.new_path()
+    ctx.set_source_rgba(*col, a); ctx.arc(x, y, 14 * k, 0, 2 * math.pi); ctx.fill()
+    ctx.set_line_width(5 * k); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    w = math.sin(t * 8 + i)
+    ctx.move_to(x - 14 * k, y)
+    ctx.curve_to(x - 36 * k, y - 12 * k * w, x - 52 * k, y + 12 * k * w, x - 72 * k, y); ctx.stroke()
+
+
+def swarm(ctx, x0, y0, t, n_on, a, cols=4, rows=3, dx=150, dy=95, col=WHITE):
+    for i in range(cols * rows):
+        on = clamp(n_on - i)
+        al = a * (0.12 + 0.88 * on)
+        x = x0 + (i % cols) * dx + (dx * 0.5 if (i // cols) % 2 else 0) + math.sin(t * 2.2 + i * 1.7) * 12
+        y = y0 + (i // cols) * dy + math.cos(t * 1.8 + i) * 8
+        tadpole(ctx, x, y, t, i, al, col)
+
+
+def qmark(ctx, x, y, k, size=150, a=1.0):
+    if k <= 0: return
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k)
+    text(ctx, "?", 0, size * 0.36, size, PINK, a)
+    ctx.restore()
+
+
+def draw13(ctx, t, b):
+    S, E = b.S, b.E
+    oy = 960
+    # ---- 上: 1973年
+    ap = ease_out(prog(t, 0.2, 0.8))
+    figure(ctx, 210, 840, POSES["neutral"], ap, 0.85, shirt=SHIRT_TOP)
+    swarm(ctx, 470, 330, t, 12, ap)
+    na = ease_out(prog(t, S(2) - 0.1, S(2) + 0.3))
+    if na > 0:
+        text(ctx, "約1億", 700, 800, 120, WHITE, na)
+        text(ctx, "/ml", 930, 800, 44, GRAY, na, bold=False)
+
+    # ---- 下: 2018年
+    worried = ease_io(prog(t, S(2) + 1.2, S(2) + 1.8))
+    proud = ease_io(prog(t, S(5) + 0.2, S(5) + 0.7))
+    pose = mix_pose(POSES["neutral"], POSES["worried"], worried)
+    pose = mix_pose(pose, POSES["proud"], proud)
+    chart_in, chart_out = S(3) - 0.05, S(4) + 0.05
+    man_a = ease_out(prog(t, 0.4, 1.0)) * (1 - prog(t, chart_in - 0.25, chart_in)) + ease_out(prog(t, chart_out, chart_out + 0.3))
+    man_a = clamp(man_a)
+    figure(ctx, 210, oy + 860, pose, man_a, 0.85,
+           hop(t, S(5) + 0.7, b.dur - 0.5, 28), shirt=lerp_col(SHIRT_TOP, SHIRT_BOT, proud))
+    # 行0: ?
+    qa = 1 - prog(t, S(1) - 0.1, S(1) + 0.15)
+    qmark(ctx, 700, oy + 520, pop(t, 0.9, 0.5) * qa, 260)
+    # 行1: 53か国・57,168人
+    sw = S(2) - 0.15
+    ga = ease_out(prog(t, S(1), S(1) + 0.3)) * (1 - prog(t, sw - 0.15, sw + 0.1))
+    if ga > 0:
+        ctx.push_group()
+        cols, rows = 7, 4
+        lit = ease_out(prog(t, S(1) + 0.2, E(1) - 0.3))
+        for i in range(cols * rows):
+            x = 450 + (i % cols) * 85; y = oy + 330 + (i // cols) * 92
+            on = i < cols * rows * lit
+            ctx.set_source_rgba(*(PINK if on else (0.30, 0.30, 0.34)), 1)
+            ctx.new_path(); ctx.arc(x, y, 17, 0, 2 * math.pi); ctx.fill()
+            rrect(ctx, x - 22, y + 20, 44, 44, 15); ctx.fill()
+        text(ctx, f"{int(57168 * lit):,}", 700, oy + 790, 100, WHITE)
+        text(ctx, "人", 930, oy + 790, 48, WHITE)
+        text(ctx, "53か国", 950, oy + 280, 40, GRAY, ease_out(prog(t, S(1) + 0.4, S(1) + 0.8)), bold=False)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(ga)
+    # 行2: 1億 → 4900万
+    da = ease_out(prog(t, sw, sw + 0.3)) * (1 - prog(t, chart_in - 0.25, chart_in))
+    if da > 0:
+        ctx.push_group()
+        d = ease_io(prog(t, S(2) + 0.4, S(2) + 2.6))
+        swarm(ctx, 470, oy + 330, t, lerp(12, 6, d), 1)
+        v = lerp(10120, 4900, d)
+        if v >= 10000:
+            s = "約1億"
+        else:
+            s = f"約{int(round(v / 100) * 100)}万"
+        col = lerp_col(WHITE, PINK, d)
+        text(ctx, s, 700, oy + 740, 120 if v >= 10000 else 104, col)
+        text(ctx, "/ml", 960, oy + 740, 44, GRAY, 1, bold=False)
+        hk = pop(t, S(2) + 2.7, 0.5)
+        if hk > 0:
+            ctx.save(); ctx.translate(700, oy + 830); ctx.scale(hk, hk)
+            text(ctx, "−51.6%", 0, 0, 60, PINK)
+            ctx.restore()
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(da)
+    # 行3: 減るスピード(イメージの折れ線) 1973→2000→2018
+    ca = ease_out(prog(t, chart_in, chart_in + 0.3)) * (1 - prog(t, chart_out - 0.2, chart_out + 0.1))
+    if ca > 0:
+        ctx.push_group()
+        x0, y0, w, h = 140, oy + 760, 820, 470
+        axes12(ctx, x0, y0, w, h, 1)
+        def px(yr): return x0 + 30 + (yr - 1973) / 45 * (w - 60)
+        def py(v): return y0 - (v - 20) / 90 * h
+        g1 = ease_io(prog(t, chart_in + 0.2, chart_in + 1.3))
+        g2 = ease_io(prog(t, chart_in + 1.4, chart_in + 2.4))
+        ctx.set_line_width(16); ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.set_source_rgba(0.75, 0.75, 0.8, 1)
+        ex, ey = px(1973 + 27 * g1), py(101 - 26 * g1)
+        ctx.move_to(px(1973), py(101)); ctx.line_to(ex, ey); ctx.stroke()
+        if g2 > 0:
+            ctx.set_source_rgba(*PINK, 1)
+            ex, ey = px(2000 + 18 * g2), py(75 - 26 * g2)
+            ctx.move_to(px(2000), py(75)); ctx.line_to(ex, ey); ctx.stroke()
+        ctx.new_path(); ctx.set_source_rgba(*(PINK if g2 > 0 else WHITE), 1); ctx.arc(ex, ey, 16, 0, 2 * math.pi); ctx.fill()
+        for yr in (1973, 2000, 2018):
+            text(ctx, str(yr), px(yr), y0 + 52, 36, GRAY, 1, bold=False)
+        text(ctx, "年1.2%", px(1986), py(88) - 50, 44, WHITE, ease_out(prog(t, chart_in + 0.8, chart_in + 1.2)))
+        k = pop(t, chart_in + 2.2, 0.5)
+        if k > 0:
+            ctx.save(); ctx.translate(px(2010), py(66) - 70); ctx.scale(k, k)
+            text(ctx, "年2.6%", 0, 0, 56, PINK)
+            ctx.restore()
+        text(ctx, "イメージ", x0 + w - 60, y0 - h + 20, 30, GRAY, 1, bold=False)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(ca)
+    # 行4: 原因は不明
+    ua = 1 - prog(t, S(5) - 0.1, S(5) + 0.15)
+    for i, (x, y, s) in enumerate(((560, oy + 420, 150), (760, oy + 560, 200), (930, oy + 380, 130))):
+        qmark(ctx, x, y, pop(t, S(4) + 0.25 + i * 0.25, 0.45) * ua, s)
+    # 行5: タバコ・サウナの入りすぎを控える
+    for i, x in enumerate((520, 820)):
+        k = pop(t, S(5) + 0.3 + i * 0.5, 0.45)
+        if k <= 0: continue
+        ctx.save(); ctx.translate(x, oy + 520); ctx.scale(k, k)
+        if i == 0:
+            cigarette(ctx, -85, 0, 1, True, t)
+        else:
+            thermometer(ctx, 0, -20, 0.9, 1)
+        ctx.restore()
+        xmark(ctx, x, oy + 510, pop(t, S(5) + 0.6 + i * 0.5, 0.4), 80)
+        text(ctx, ("タバコ", "サウナ")[i], x, oy + 760, 50, WHITE, k)
+
+
+SCENES["yoru13"] = dict(labels=("1973年", "2018年"), draw=draw13, thumb_t=lambda b: b.S(2) + 2.9)
