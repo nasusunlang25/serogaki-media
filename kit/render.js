@@ -185,6 +185,37 @@ function act(ctx, name, side, cx, t, T) {
       for (let i = 0; i < 6; i++) { const xx = cx - 230 + ((i * 90 - t * 160) % 540 + 540) % 540 * 0.85; ctx.beginPath(); ctx.moveTo(xx, FLOOR + 14); ctx.lineTo(xx + 36, FLOOR + 14); ctx.stroke(); }
       ctx.restore(); break;
     }
+    case 'walk_idea': case 'sit_idea': {
+      // 歩きながら(または座って)考える。頭の上に光るアイデアの粒(電球)がぽんぽん出る。歩く方が多く・明るく出る
+      const walking = name === 'walk_idea';
+      let hx0, hy0;
+      if (walking) {
+        const P = walkPose(t); const bob = Math.abs(Math.sin(t * 7)) * -6;
+        const Pp = drawFig(ctx, cx, FLOOR - 150 + bob, s, P, side);
+        hx0 = cx + Pp.head[0] * s; hy0 = FLOOR - 150 + bob + Pp.head[1] * s;
+        ctx.save(); ctx.strokeStyle = side === 'sero' ? 'rgba(255,181,74,0.35)' : C.dim; ctx.lineWidth = 4;
+        for (let i = 0; i < 6; i++) { const xx = cx - 230 + ((i * 90 - t * 160) % 540 + 540) % 540 * 0.85; ctx.beginPath(); ctx.moveTo(xx, FLOOR + 14); ctx.lineTo(xx + 36, FLOOR + 14); ctx.stroke(); }
+        ctx.restore();
+      } else {
+        sofa(ctx, cx - 10, FLOOR - 70, 1.2);
+        const Pp = drawFig(ctx, cx - 70, FLOOR - 82, s, POSES.sit, side);
+        hx0 = cx - 70 + Pp.head[0] * s; hy0 = FLOOR - 82 + Pp.head[1] * s;
+      }
+      const n = walking ? 5 : 2, period = walking ? 1.1 : 2.4;
+      const glowC = side === 'sero';
+      for (let i = 0; i < n; i++) {
+        const p = ((t + i * period / n) % period) / period;
+        const ang = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5;
+        const rr = 70 + p * 120;
+        const bx = hx0 + Math.cos(ang) * rr, by = hy0 - 40 + Math.sin(ang) * rr;
+        ctx.save(); ctx.globalAlpha = Math.sin(p * Math.PI);
+        ctx.fillStyle = glowC ? C.amber : C.gray; if (glowC) { ctx.shadowColor = C.amberGlow; ctx.shadowBlur = 30; }
+        ctx.beginPath(); ctx.arc(bx, by, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0; ctx.fillRect(bx - 9, by + 16, 18, 12);
+        ctx.restore();
+      }
+      break;
+    }
     case 'read': {
       sofa(ctx, cx - 10, FLOOR - 70, 1.2);
       const P = POSES.read; drawFig(ctx, cx - 70, FLOOR - 82, s, P, side);
