@@ -1250,3 +1250,92 @@ def draw13(ctx, t, b):
 
 
 SCENES["yoru13"] = dict(labels=("1973年", "2018年"), draw=draw13, thumb_t=lambda b: b.S(2) + 2.9)
+
+
+# ---------- 14 痩せると夜の元気が戻る ----------
+def draw14(ctx, t, b):
+    S, E = b.S, b.E
+    for top in (True, False):
+        oy = 0 if top else 960
+        ap = ease_out(prog(t, 0.3 if top else 0.5, 0.9 if top else 1.1))
+        gy = oy + 820 + (0 if top else 40)
+        if top:
+            belly = 1.0
+            pose = mix_pose(POSES["neutral"], POSES["worried"], ease_io(prog(t, S(3) + 0.3, S(3) + 0.9)))
+            dy = 0
+            shirt = SHIRT_TOP
+        else:
+            belly = lerp(1.0, 0.2, ease_io(prog(t, S(1) + 0.6, S(2) + 0.6)))
+            pose = mix_pose(POSES["neutral"], POSES["proud"], ease_io(prog(t, S(2) + 0.6, S(2) + 1.1)))
+            dy = hop(t, S(2) + 1.1, S(3)) + hop(t, S(5) + 0.6, b.dur - 0.5, 28)
+            shirt = SHIRT_BOT
+        figure(ctx, 200, gy, pose, ap, 0.95, dy, shirt=shirt, belly=belly)
+
+        # 行0: ?
+        if not top:
+            qa = 1 - prog(t, S(1) - 0.1, S(1) + 0.15)
+            qmark(ctx, 700, oy + 520, pop(t, 0.9, 0.5) * qa, 260)
+        # 行1: 110人 + 2年(24ヶ月)カレンダー
+        ca = ease_out(prog(t, S(1) + 0.2, S(1) + 0.7))
+        m = 1 + int(23 * clamp((t - S(1) - 0.7) / max(E(1) - S(1) - 0.9, 0.1)))
+        cy = oy + 270 + (0 if top else 40)
+        calendar(ctx, 900, cy, m, ca, 0.8, "ヶ月")
+        if top:
+            na = ease_out(prog(t, S(1) + 0.3, S(1) + 0.8))
+            text(ctx, "110", 580, 330, 110, WHITE, na)
+            text(ctx, "人", 700, 330, 50, WHITE, na, align="left")
+        else:
+            # BMI 36.9 -> 31.2(行1後半〜行2)
+            ba = ease_out(prog(t, S(1) + 0.8, S(1) + 1.2))
+            if ba > 0:
+                v = lerp(36.9, 31.2, ease_io(prog(t, S(1) + 0.6, S(2) + 0.6)))
+                text(ctx, "BMI", 600, oy + 270, 40, GRAY, ba, bold=False)
+                text(ctx, f"{v:.1f}", 600, oy + 380, 100, lerp_col(WHITE, PINK, prog(t, S(2), S(2) + 0.6)), ba)
+        # 結果バー
+        ry = oy + 560 + (0 if top else 40)
+        if not top:
+            ra = ease_out(prog(t, S(2) + 0.2, S(2) + 0.7))
+            if ra > 0:
+                g = ease_out(prog(t, S(2) + 0.4, S(2) + 1.6))
+                ctx.set_source_rgba(*DARK, ra); rrect(ctx, 460, ry - 40, 480, 80, 18); ctx.fill()
+                ctx.set_source_rgba(*PINK, ra); rrect(ctx, 460, ry - 40, max(480 * 0.31 * g, 30), 80, 18); ctx.fill()
+                text(ctx, f"{int(round(31 * g))}%", 700, ry + 150, 96, PINK, ra)
+                text(ctx, "元に戻った", 700, ry + 220, 38, GRAY, ra, bold=False)
+        else:
+            ra = ease_out(prog(t, S(3), S(3) + 0.5))
+            if ra > 0:
+                g = ease_out(prog(t, S(3) + 0.2, S(3) + 0.9))
+                ctx.set_source_rgba(*DARK, ra); rrect(ctx, 460, ry - 40, 480, 80, 18); ctx.fill()
+                ctx.set_source_rgba(*GRAY, ra); rrect(ctx, 460, ry - 40, max(480 * 0.055 * g, 26), 80, 18); ctx.fill()
+                text(ctx, "約5%", 700, ry + 150, 96, GRAY, ra)
+                text(ctx, "元に戻った", 700, ry + 220, 38, GRAY, ra, bold=False)
+
+    oy = 960
+    # 行4: 運動の時間 週48分 -> 195分(下のコマ右側を覆う)
+    va = ease_out(prog(t, S(4), S(4) + 0.4)) * (1 - prog(t, S(5) - 0.05, S(5) + 0.3))
+    if va > 0:
+        ctx.push_group()
+        ctx.set_source_rgba(*BG, 1); ctx.rectangle(420, oy + 215, 660, 705); ctx.fill()
+        base_y = oy + 800
+        hmax = 420
+        for i, (val, col, lab) in enumerate(((48, GRAY, "前"), (195, PINK, "2年後"))):
+            x = 560 + i * 280
+            g = 1 if i == 0 else ease_out(prog(t, S(4) + 0.5, S(4) + 1.8))
+            hh = hmax * val / 195 * g
+            ctx.set_source_rgba(*col, 1); rrect(ctx, x - 70, base_y - hh, 140, max(hh, 20), 16); ctx.fill()
+            n = int(round(val * g)) if i == 1 else val
+            text(ctx, f"{n}分", x, base_y - hh - 30, 64, col)
+            text(ctx, lab, x, base_y + 60, 38, GRAY, 1, bold=False)
+        text(ctx, "/週", 990, oy + 300, 40, GRAY, 1, bold=False)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(va)
+    # 行5: 1日30分歩く
+    ea = ease_out(prog(t, S(5), S(5) + 0.4))
+    if ea > 0:
+        ctx.set_source_rgba(*BG, 1 * ea); ctx.rectangle(420, oy + 215, 660, 705); ctx.fill()
+        frac = 0.5 * ease_io(prog(t, S(5) + 0.4, S(5) + 1.6))
+        stopwatch(ctx, 720, oy + 470, 140, frac, ea)
+        text(ctx, "30分", 720, oy + 740, 100, PINK, ea)
+        text(ctx, "/日", 860, oy + 740, 40, WHITE, ea, align="left")
+
+
+SCENES["yoru14"] = dict(labels=("アドバイスだけ", "食事と運動で減量"), draw=draw14, thumb_t=lambda b: b.E(3) - 0.2)
