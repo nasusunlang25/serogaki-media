@@ -1339,3 +1339,203 @@ def draw14(ctx, t, b):
 
 
 SCENES["yoru14"] = dict(labels=("アドバイスだけ", "食事と運動で減量"), draw=draw14, thumb_t=lambda b: b.E(3) - 0.2)
+
+
+# ---------- 15 自転車 ----------
+BIKE = (0.82, 0.82, 0.86)
+PANTS_FAR = (0.13, 0.14, 0.2)
+
+
+def ik2(a, c, l1, l2, fwd=1):
+    """a→c を長さ l1, l2 の2本でつなぐ関節位置。fwd=1 で x の大きい側に曲げる"""
+    dx, dy = c[0] - a[0], c[1] - a[1]
+    d = clamp(math.hypot(dx, dy), 1, l1 + l2 - 0.5)
+    base_ang = math.atan2(dy, dx)
+    al = math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1))
+    cands = [(a[0] + l1 * math.cos(base_ang + s * al), a[1] + l1 * math.sin(base_ang + s * al)) for s in (1, -1)]
+    return max(cands, key=lambda p: p[0] * fwd)
+
+
+def bike(ctx, cx, g, crank, a=1.0, drop=0.0, col=BIKE, spin=0.0, rise=0.0):
+    """横から見た自転車(右向き)。cx=ペダル軸、g=地面。drop=ハンドルの下がり(0〜1)"""
+    if a <= 0: return {}
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+    rw, fw = (cx - 150, g - 80), (cx + 150, g - 80)
+    bb = (cx, g - 72)
+    seat = (cx - 34, g - 196)
+    head = (cx + 100, g - 188)
+    bar = (cx + 112, g - 218 + drop * 70)
+    ctx.set_source_rgba(*col, a)
+    for w in (rw, fw):
+        ctx.set_line_width(11); ctx.arc(w[0], w[1], 78, 0, 2 * math.pi); ctx.stroke()
+        ctx.set_line_width(3)
+        for i in range(4):
+            an = spin + i * math.pi / 4
+            ctx.move_to(w[0] + math.cos(an) * 72, w[1] + math.sin(an) * 72)
+            ctx.line_to(w[0] - math.cos(an) * 72, w[1] - math.sin(an) * 72)
+        ctx.stroke()
+    ctx.set_source_rgba(*col, a); ctx.set_line_width(12)
+    for p, q in ((rw, bb), (rw, seat), (seat, bb), (seat, head), (head, bb), (head, fw)):
+        ctx.move_to(*p); ctx.line_to(*q)
+    ctx.stroke()
+    ctx.set_line_width(10)
+    ctx.move_to(*head); ctx.line_to(*bar); ctx.line_to(bar[0] + 30, bar[1] + 8); ctx.stroke()
+    sad = (seat[0] - rise * 18, seat[1] - 18 - rise * 64)
+    ctx.move_to(*seat); ctx.line_to(*sad); ctx.stroke()
+    rrect(ctx, sad[0] - 38, sad[1] - 10, 72, 18, 8); ctx.fill()
+    pedals = []
+    for k in (0, math.pi):
+        p = (bb[0] + math.cos(crank + k) * 34, bb[1] + math.sin(crank + k) * 34)
+        pedals.append(p)
+    return dict(bb=bb, sad=(sad[0], sad[1] - 10), bar=(bar[0] + 22, bar[1] + 6), pedals=pedals, seat=seat)
+
+
+def cyclist(ctx, cx, g, t, a=1.0, k=1.0, stand=0.0, drop=0.0, shirt=SHIRT_BOT, mood="smile", speed=1.0):
+    if a <= 0: return
+    ctx.save(); ctx.translate(cx, g); ctx.scale(k * a, k * a); ctx.translate(-cx, -g)
+    crank = t * 5.0 * speed
+    sh = -math.sin(crank * 2) * 6 * stand
+    thigh, shin, up, fore = 92, 92, 78, 72
+    # 先に自転車の位置だけ計算
+    rw_dummy = cairo.Context(cairo.ImageSurface(cairo.FORMAT_A8, 1, 1))
+    B = bike(rw_dummy, cx, g, crank, 1, drop)
+    hip = (lerp(B["sad"][0] - 4, cx - 6, stand), lerp(B["sad"][1] - 8, g - 262 + sh, stand))
+    lean = math.radians(lerp(52, 38, stand) + drop * 12)
+    shoulder = (hip[0] + math.sin(lean) * 150, hip[1] - math.cos(lean) * 150)
+    p_far, p_near = B["pedals"][1], B["pedals"][0]
+    # 奥の脚
+    kn = ik2(hip, p_far, thigh, shin, 1)
+    ctx.set_source_rgba(*PANTS_FAR, 1); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.set_line_width(30); ctx.move_to(*hip); ctx.line_to(*kn); ctx.stroke()
+    ctx.set_line_width(27); ctx.move_to(*kn); ctx.line_to(*p_far); ctx.stroke()
+    bike(ctx, cx, g, crank, 1, drop, spin=t * 3.0 * speed)
+    # 手前の脚
+    kn = ik2(hip, p_near, thigh, shin, 1)
+    ctx.set_source_rgba(*PANTS, 1)
+    ctx.set_line_width(32); ctx.move_to(*hip); ctx.line_to(*kn); ctx.stroke()
+    ctx.set_line_width(29); ctx.move_to(*kn); ctx.line_to(*p_near); ctx.stroke()
+    ctx.set_source_rgba(0.95, 0.95, 0.95, 1)
+    ctx.save(); ctx.translate(p_near[0] + 8, p_near[1] + 4); ctx.scale(1.6, 0.7); ctx.arc(0, 0, 14, 0, 2 * math.pi); ctx.restore(); ctx.fill()
+    # 胴
+    ctx.set_source_rgba(*shirt, 1); ctx.set_line_width(64)
+    ctx.move_to(*hip); ctx.line_to(*shoulder); ctx.stroke()
+    # 腕
+    el = ik2(shoulder, B["bar"], up, fore, -1)
+    el = (el[0], max(el[1], shoulder[1] + 10))
+    ctx.set_source_rgba(*shirt, 1); ctx.set_line_width(28)
+    ctx.move_to(*shoulder); ctx.line_to(lerp(shoulder[0], el[0], 0.55), lerp(shoulder[1], el[1], 0.55)); ctx.stroke()
+    ctx.set_source_rgba(*SKIN, 1); ctx.set_line_width(19)
+    ctx.move_to(lerp(shoulder[0], el[0], 0.5), lerp(shoulder[1], el[1], 0.5)); ctx.line_to(*el); ctx.line_to(*B["bar"]); ctx.stroke()
+    ctx.arc(B["bar"][0], B["bar"][1], 12, 0, 2 * math.pi); ctx.fill()
+    # 頭
+    hd = (shoulder[0] + 34, shoulder[1] - 46)
+    ctx.set_line_width(18); ctx.move_to(shoulder[0] + 10, shoulder[1] - 10); ctx.line_to(*hd); ctx.stroke()
+    head_flat(ctx, hd[0], hd[1], 38, 1, HAIR, True, mood)
+    ctx.restore()
+
+
+def bolt(ctx, x, y, s, a, col=AMBER):
+    if a <= 0: return
+    ctx.set_source_rgba(*col, a)
+    pts = [(0, -1), (0.55, -1), (0.2, -0.15), (0.65, -0.15), (-0.25, 1.1), (0.05, 0.15), (-0.4, 0.15)]
+    ctx.move_to(x + pts[0][0] * s, y + pts[0][1] * s)
+    for px, py in pts[1:]:
+        ctx.line_to(x + px * s, y + py * s)
+    ctx.close_path(); ctx.fill()
+
+
+def hbar(ctx, x, y, w, frac, col, a):
+    ctx.set_source_rgba(*DARK, a); rrect(ctx, x, y - 36, w, 72, 18); ctx.fill()
+    ctx.set_source_rgba(*col, a); rrect(ctx, x, y - 36, max(w * frac, 30), 72, 18); ctx.fill()
+
+
+def draw15(ctx, t, b):
+    S, E = b.S, b.E
+    # ---- 上: 自転車に乗る人 ----
+    oy = 0
+    ap = ease_out(prog(t, 0.3, 0.9))
+    mood = "flat" if t < S(2) + 0.4 else "smile"
+    cyclist(ctx, 235, oy + 800, t, ap, 0.78, shirt=SHIRT_TOP if t < S(2) + 0.4 else SHIRT_BOT, mood=mood)
+    # ---- 下: 水泳・ランニング ----
+    oy = 960
+    pose = mix_pose(POSES["neutral"], POSES["proud"], ease_io(prog(t, S(2) + 0.4, S(2) + 0.9)))
+    figure(ctx, 200, oy + 860, pose, ease_out(prog(t, 0.5, 1.1)), 0.95, shirt=SHIRT_BOT)
+    # 行0: ?
+    qa = 1 - prog(t, S(1) - 0.1, S(1) + 0.15)
+    qmark(ctx, 700, 520, pop(t, 0.7, 0.5) * qa, 260)
+    # 行1・2: 人数とスコア(上下)
+    top_cover = ease_out(prog(t, S(3), S(3) + 0.4))
+    for top in (True, False):
+        oy = 0 if top else 960
+        dy = 0 if top else 40
+        na = ease_out(prog(t, S(1) + (0.3 if top else 1.8), S(1) + (0.8 if top else 2.3)))
+        if top:
+            na *= 1 - top_cover
+        if na > 0:
+            num = "2,774" if top else "約1,300"
+            text(ctx, num, 690, oy + 330 + dy, 104, WHITE, na)
+            text(ctx, "人", 690 + (150 if top else 202), oy + 330 + dy, 50, WHITE, na, align="left")
+        ra = ease_out(prog(t, S(2), S(2) + 0.4))
+        if top:
+            ra *= 1 - top_cover
+        if ra > 0:
+            g = ease_out(prog(t, S(2) + 0.2, S(2) + 1.3))
+            ry = oy + 560 + dy
+            text(ctx, "スコア", 460, ry - 80, 38, GRAY, ra, align="left", bold=False)
+            hbar(ctx, 460, ry, 480, 0.8 * g, PINK, ra)
+            text(ctx, "イメージ", 940, ry + 90, 30, GRAY, ra, align="right", bold=False)
+    # 行2: ほぼ同じ(上下の間の小さな ＝)
+    # 行3: 上のコマ右側 = 乗る量で比べる
+    if top_cover > 0:
+        oy = 0
+        base_y = oy + 760
+        for i, (val, col, lab) in enumerate(((0.62, GRAY, "少し乗る"), (0.82, PINK, "たくさん乗る"))):
+            x = 580 + i * 260
+            g = ease_out(prog(t, S(3) + 0.3 + i * 0.35, S(3) + 1.3 + i * 0.35))
+            hh = 400 * val * g
+            ctx.set_source_rgba(*col, top_cover); rrect(ctx, x - 75, base_y - hh, 150, max(hh, 20), 16); ctx.fill()
+            text(ctx, lab, x, base_y + 55, 38, col if i else GRAY, top_cover, bold=bool(i))
+        text(ctx, "スコア", 460, oy + 300, 38, GRAY, top_cover, align="left", bold=False)
+        text(ctx, "イメージ", 980, oy + 300, 30, GRAY, top_cover, align="right", bold=False)
+        ck = pop(t, S(3) + 1.8, 0.5)
+        if ck > 0:
+            checkmark(ctx, 840, base_y - 400 * 0.82 - 90, ck)
+    # 行4: 下のコマ右側 = ハンドルとサドル
+    oy = 960
+    va = ease_out(prog(t, S(4), S(4) + 0.4)) * (1 - prog(t, S(5) - 0.05, S(5) + 0.3))
+    if va > 0:
+        ctx.push_group()
+        ctx.set_source_rgba(*BG, 1); ctx.rectangle(420, oy + 215, 660, 705); ctx.fill()
+        drop = ease_io(prog(t, S(4) + 0.5, S(4) + 1.4))
+        cx, g = 760, oy + 800
+        ctx.save(); ctx.translate(cx, g); ctx.scale(1.15, 1.15); ctx.translate(-cx, -g)
+        B = bike(ctx, cx, g, 0.6, 1, 0, rise=drop)
+        # サドルの高さの点線
+        sy = B["sad"][1]
+        ctx.set_source_rgba(*GRAY, 1); ctx.set_line_width(4); ctx.set_dash([12, 10])
+        ctx.move_to(cx - 120, sy); ctx.line_to(cx + 190, sy); ctx.stroke(); ctx.set_dash([])
+        ctx.restore()
+        text(ctx, "サドル", 560, oy + 400, 40, GRAY, 1, bold=False)
+        bar_y = g - 218 * 1.15
+        text(ctx, "ハンドル", 960, oy + 400, 40, lerp_col(GRAY, RED, drop), 1, bold=drop > 0.5)
+        ctx.set_source_rgba(*lerp_col(GRAY, RED, drop), 1); ctx.set_line_width(5)
+        ctx.move_to(960, oy + 425); ctx.line_to(cx + 140, bar_y - 20); ctx.stroke()
+        ctx.move_to(600, oy + 425); ctx.line_to(cx - 60 - drop * 20, g - (232 + drop * 64) * 1.15); ctx.stroke()
+        ba = prog(t, S(4) + 1.4, S(4) + 1.8)
+        if ba > 0:
+            jit = math.sin(t * 40) * 4
+            bolt(ctx, cx - 20 + jit, g - 340 * 1.15, 44, ba)
+            bolt(ctx, cx - 115 - jit, g - 325 * 1.15, 30, ba)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(va)
+    # 行5: 立ちこぎ
+    ea = ease_out(prog(t, S(5), S(5) + 0.4))
+    if ea > 0:
+        ctx.set_source_rgba(*BG, ea); ctx.rectangle(420, oy + 215, 660, 705); ctx.fill()
+        st = ease_io(prog(t, S(5) + 0.3, S(5) + 0.9))
+        cyclist(ctx, 650, oy + 840, t, ea, 0.8, stand=st, mood="smile", speed=1.3)
+        text(ctx, "20%", 960, oy + 420, 92, PINK, ea)
+        text(ctx, "以上", 960, oy + 500, 40, WHITE, ea)
+        text(ctx, "立ちこぎ", 960, oy + 300, 40, GRAY, ea, bold=False)
+
+
+SCENES["yoru15"] = dict(labels=("自転車に乗る人", "水泳・ランニングの人"), draw=draw15, thumb_t=lambda b: b.E(2) - 0.1)
