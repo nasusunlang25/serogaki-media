@@ -1,0 +1,38 @@
+{
+  "id": "sero24",
+  "slug": "1万歩より7000歩",
+  "question": "1万歩じゃなくて7000歩",
+  "questionHl": [{"w": "7000歩", "c": "amber"}],
+  "counters": {
+    "left": {"label": "今日の歩数", "from": 0, "to": 2000, "unit": "歩", "format": "comma"},
+    "right": {"label": "今日の歩数", "from": 0, "to": 7000, "unit": "歩", "format": "comma"}
+  },
+  "scenes": [
+    {"type": "stat", "from": 47, "to": 47, "suffix": "%", "prefix": "−", "size": 230, "y": 720, "color": "amber", "act": "cheer"},
+    {"type": "compare", "left": "phone_sofa", "right": "walk"},
+    {"type": "crowd", "to": 160000, "prefix": "約", "suffix": "人"},
+    {"type": "bars", "items": [
+      {"label": "死亡", "value": 47, "valueText": "−47%", "color": "amber"},
+      {"label": "認知症", "value": 38, "valueText": "−38%", "color": "amber"},
+      {"label": "うつ", "value": 22, "valueText": "−22%", "color": "amber"}
+    ], "source": "Ding et al. (2025) Lancet Public Health 1日2000歩とくらべた7000歩"},
+    {"type": "compare", "left": "phone_sofa", "right": "walk"}
+  ],
+  "lines": [
+    {"scene": 0, "text": "1日7000歩で、死亡リスクは47%低い。1万歩とほぼ同じでした。", "sub": "1日7000歩で死亡リスク47%低い\n1万歩とほぼ同じ", "hl": [{"w": "47%", "c": "amber"}, {"w": "7000歩", "c": "amber"}]},
+    {"scene": 1, "text": "ドパガキは、1日2000歩。家でずっとスマホ。", "sub": "ドパガキは1日2000歩\n家でずっとスマホ", "hl": [{"w": "スマホ", "c": "blue"}]},
+    {"scene": 1, "text": "セロガキは、1万歩じゃなくて、7000歩を目指す。", "sub": "セロガキは1万歩じゃなくて\n7000歩を目指す", "hl": [{"w": "7000歩", "c": "amber"}]},
+    {"scene": 2, "text": "シドニー大学が、57の研究、約16万人をまとめました。", "sub": "シドニー大学が\n57の研究・約16万人をまとめた", "hl": [{"w": "約16万人", "c": "amber"}]},
+    {"scene": 3, "text": "2000歩の人とくらべると、認知症は38%、うつは22%、低い関係でした。", "sub": "2000歩の人とくらべて\n認知症38%・うつ22%低い関係", "hl": [{"w": "38%", "c": "amber"}, {"w": "22%", "c": "amber"}]},
+    {"scene": 4, "text": "今日は、いつもより10分だけ多く歩こう。", "sub": "今日はいつもより\n10分だけ多く歩こう", "hl": [{"w": "10分", "c": "amber"}]},
+    {"scene": 4, "text": "毎日20時に更新。", "sub": "毎日20時に更新。", "hl": [{"w": "20時", "c": "amber"}]}
+  ],
+  "thumb": {
+    "title": "1日7000歩で\n死亡リスク−47%",
+    "hl": [{"w": "−47%", "c": "amber"}, {"w": "7000歩", "c": "amber"}],
+    "sub": "1万歩とほぼ同じ 約16万人の分析",
+    "subHl": [{"w": "約16万人", "c": "amber"}],
+    "t": 1.6
+  },
+  "caption": "captions/sero24.txt"
+}
