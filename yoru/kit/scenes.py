@@ -1539,3 +1539,105 @@ def draw15(ctx, t, b):
 
 
 SCENES["yoru15"] = dict(labels=("自転車に乗る人", "水泳・ランニングの人"), draw=draw15, thumb_t=lambda b: b.E(2) - 0.1)
+
+
+# ---------- 16 夜の元気と心臓 ----------
+def dotgrid(ctx, x0, y0, n_on, a, cols=20, rows=15, step=24, r=8):
+    """300個の点。左上から n_on 個をピンクに"""
+    if a <= 0: return
+    for i in range(cols * rows):
+        cx = x0 + (i % cols) * step
+        cy = y0 + (i // cols) * step
+        on = i < n_on
+        ctx.set_source_rgba(*(PINK if on else DARK), a)
+        ctx.arc(cx, cy, r, 0, 2 * math.pi); ctx.fill()
+
+
+def donut(ctx, cx, cy, r, frac, a, col=PINK):
+    if a <= 0: return
+    ctx.new_path()
+    ctx.set_line_width(r * 0.36)
+    ctx.set_source_rgba(*DARK, a); ctx.arc(cx, cy, r, 0, 2 * math.pi); ctx.stroke()
+    if frac > 0.005:
+        ctx.set_source_rgba(*col, a)
+        ctx.arc(cx, cy, r, -math.pi / 2, -math.pi / 2 + 2 * math.pi * frac); ctx.stroke()
+
+
+def draw16(ctx, t, b):
+    S, E = b.S, b.E
+    # ---- 人物 ----
+    tp = mix_pose(POSES["neutral"], POSES["worried"], ease_io(prog(t, 0.6, 1.2)))
+    figure(ctx, 200, 820, tp, ease_out(prog(t, 0.3, 0.9)), 0.95, shirt=SHIRT_TOP)
+    happy = ease_io(prog(t, S(5) + 0.3, S(5) + 0.8))
+    bp = mix_pose(POSES["neutral"], POSES["proud"], happy)
+    bshirt = SHIRT_BOT
+    figure(ctx, 200, 1820, bp, ease_out(prog(t, 0.5, 1.1)), 0.95,
+           hop(t, S(5) + 0.8, b.dur - 0.4, 30), shirt=bshirt)
+
+    # ---- 上のコマ右 ----
+    # 行0: ?
+    qa = 1 - prog(t, S(1) - 0.1, S(1) + 0.15)
+    qmark(ctx, 700, 520, pop(t, 0.7, 0.5) * qa, 260)
+    # 行2: 300個の点のうち 147 がピンク
+    swap = ease_out(prog(t, S(3), S(3) + 0.4))
+    ga = ease_out(prog(t, S(2) - 0.1, S(2) + 0.3)) * (1 - swap)
+    if ga > 0:
+        n = int(round(147 * ease_io(prog(t, S(2) + 0.2, S(2) + 1.4))))
+        dotgrid(ctx, 482, 290, n, ga)
+        pct = int(round(49 * n / 147))
+        text(ctx, f"{pct}%", 710, 730, 110, PINK, ga)
+    # 行3: 夜の元気が先 約7割
+    if swap > 0:
+        fr = 0.67 * ease_io(prog(t, S(3) + 0.3, S(3) + 1.4))
+        donut(ctx, 700, 500, 150, fr, swap)
+        text(ctx, f"{int(round(fr * 100))}%", 700, 535, 92, PINK, swap)
+        text(ctx, "夜の元気が先", 700, 770, 40, WHITE, swap)
+
+    # ---- 下のコマ右 ----
+    oy = 960
+    # 行1: 心臓 + 300人
+    ha = ease_out(prog(t, S(1) + 0.2, S(1) + 0.7)) * (1 - prog(t, S(4) - 0.05, S(4) + 0.3))
+    if ha > 0:
+        beat = 1 + 0.08 * max(0, math.sin(t * 7))
+        ctx.set_source_rgba(*RED, ha); heart(ctx, 700, oy + 450, 110 * beat)
+        na = ease_out(prog(t, S(1) + 0.6, S(1) + 1.1)) * ha
+        text(ctx, "300", 670, oy + 720, 110, WHITE, na)
+        text(ctx, "人", 770, oy + 720, 50, WHITE, na, align="left")
+    # 行4: 時間の線 夜の元気 → 心臓 平均約3年
+    va = ease_out(prog(t, S(4), S(4) + 0.4)) * (1 - prog(t, S(5) - 0.05, S(5) + 0.3))
+    if va > 0:
+        ctx.push_group()
+        ctx.set_source_rgba(*BG, 1); ctx.rectangle(420, oy + 215, 660, 705); ctx.fill()
+        ly = oy + 620
+        x1, x2 = 500, 960
+        g = ease_io(prog(t, S(4) + 0.3, S(4) + 1.3))
+        ctx.set_source_rgba(*GRAY, 1); ctx.set_line_width(8); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.move_to(450, ly); ctx.line_to(1020, ly); ctx.stroke()
+        ctx.move_to(1020, ly); ctx.line_to(995, ly - 18); ctx.move_to(1020, ly); ctx.line_to(995, ly + 18); ctx.stroke()
+        # 夜の元気(月)
+        moon(ctx, x1, ly - 90, 44, 1)
+        ctx.set_source_rgba(*PINK, 1); ctx.arc(x1, ly, 16, 0, 2 * math.pi); ctx.fill()
+        # 心臓
+        xh = lerp(x1, x2, g)
+        if g > 0.02:
+            ctx.set_source_rgba(*PINK, 1); ctx.set_line_width(14)
+            ctx.move_to(x1, ly); ctx.line_to(xh, ly); ctx.stroke()
+        hk = back_out(prog(t, S(4) + 1.2, S(4) + 1.7))
+        if hk > 0:
+            ctx.set_source_rgba(*RED, 1); heart(ctx, x2, ly - 90, 46 * hk)
+            ctx.arc(x2, ly, 16, 0, 2 * math.pi); ctx.fill()
+        ya = ease_out(prog(t, S(4) + 0.6, S(4) + 1.1))
+        text(ctx, "約3年", 730, ly + 140, 100, PINK, ya)
+        text(ctx, "平均38.8か月", 730, ly + 210, 36, GRAY, ya, bold=False)
+        text(ctx, "夜の元気", x1, ly - 170, 34, GRAY, 1, bold=False)
+        text(ctx, "心臓", x2, ly - 170, 34, GRAY, hk, bold=False)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(va)
+    # 行5: 相談 → チェック
+    ea = ease_out(prog(t, S(5), S(5) + 0.4))
+    if ea > 0:
+        ctx.set_source_rgba(*BG, ea); ctx.rectangle(420, oy + 215, 660, 705); ctx.fill()
+        ctx.set_source_rgba(*PINK, ea); heart(ctx, 720, oy + 470, 110 + 6 * math.sin(t * 5))
+        checkmark(ctx, 850, oy + 600, pop(t, S(5) + 0.6, 0.5), color=WHITE if False else PINK, r=56)
+
+
+SCENES["yoru16"] = dict(labels=("夜の元気が落ちた", "心臓の病気の300人"), draw=draw16, thumb_t=lambda b: b.E(4) - 0.2)
