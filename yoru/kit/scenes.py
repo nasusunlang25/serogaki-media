@@ -1641,3 +1641,111 @@ def draw16(ctx, t, b):
 
 
 SCENES["yoru16"] = dict(labels=("夜の元気が落ちた", "心臓の病気の300人"), draw=draw16, thumb_t=lambda b: b.E(4) - 0.2)
+
+
+# ---------- 17 テストステロンと年齢 ----------
+def tape(ctx, cx, cy, k, a, pull=1.0):
+    """メジャー(巻き尺)"""
+    if a <= 0 or k <= 0: return
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k)
+    L = 330 * pull
+    ctx.set_source_rgba(*AMBER, a); ctx.rectangle(60, 40, L, 56); ctx.fill()
+    ctx.set_source_rgba(*BG, a); ctx.set_line_width(5)
+    i = 0
+    while i * 30 < L - 8:
+        x = 75 + i * 30
+        ctx.move_to(x, 40); ctx.line_to(x, 40 + (30 if i % 5 == 0 else 16)); ctx.stroke()
+        i += 1
+    ctx.set_source_rgba(*WHITE, a); rrect(ctx, -110, -110, 220, 220, 46); ctx.fill()
+    ctx.set_source_rgba(*PINK, a); ctx.arc(0, 0, 62, 0, 2 * math.pi); ctx.fill()
+    ctx.set_source_rgba(*WHITE, a); ctx.arc(0, 0, 24, 0, 2 * math.pi); ctx.fill()
+    ctx.set_source_rgba(*DARK, a); ctx.rectangle(60 + L - 4, 30, 16, 76); ctx.fill()
+    ctx.restore()
+
+
+def draw17(ctx, t, b):
+    S, E = b.S, b.E
+    # ---- 人物 ----
+    tgray = prog(t, 0.6, 1.6)
+    tbelly = ease_io(prog(t, S(3) + 0.2, S(3) + 1.0))
+    tp = mix_pose(POSES["neutral"], POSES["worried"], ease_io(prog(t, 0.8, 1.4)))
+    figure(ctx, 200, 820, tp, ease_out(prog(t, 0.3, 0.9)), 0.95, shirt=SHIRT_TOP,
+           belly=0.15 + 0.85 * tbelly, hair=lerp_col(HAIR, GRAY_HAIR, tgray))
+    bgray = prog(t, S(1) + 0.3, E(1))
+    happy = ease_io(prog(t, S(2) + 0.6, S(2) + 1.1))
+    bp = mix_pose(POSES["neutral"], POSES["proud"], happy)
+    figure(ctx, 200, 1820, bp, ease_out(prog(t, 0.5, 1.1)), 0.95,
+           hop(t, S(4) + 0.3, S(5)) + hop(t, S(5) + 1.0, b.dur - 0.4, 28), shirt=SHIRT_BOT,
+           belly=0.15, hair=lerp_col(HAIR, GRAY_HAIR, bgray))
+
+    # ---- 上のコマ右: 思い込みのグラフ(イメージ) → 行3: 下がった人 ----
+    swap = ease_out(prog(t, S(3), S(3) + 0.4))
+    ga = ease_out(prog(t, 0.6, 1.0)) * (1 - swap)
+    if ga > 0:
+        x0, y0, x1, y1 = 480, 300, 1010, 740
+        ctx.set_source_rgba(*GRAY, ga); ctx.set_line_width(6); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.move_to(x0, y0); ctx.line_to(x0, y1); ctx.line_to(x1, y1); ctx.stroke()
+        text(ctx, "T", x0 - 40, y0 + 20, 44, WHITE, ga)
+        text(ctx, "年齢", x1 - 50, y1 + 60, 34, GRAY, ga, bold=False)
+        text(ctx, "イメージ", x1, y0 - 30, 32, GRAY, ga, align="right", bold=False)
+        g = ease_io(prog(t, 1.0, max(E(0), 2.2)))
+        ctx.set_source_rgba(*SHIRT_TOP, ga); ctx.set_line_width(14)
+        n = 40
+        for i in range(int(n * g) + 1):
+            u = min(i / n, g)
+            x = lerp(x0 + 20, x1 - 30, u)
+            y = lerp(y0 + 40, y1 - 40, u ** 0.6)
+            (ctx.move_to if i == 0 else ctx.line_to)(x, y)
+        ctx.stroke()
+    if swap > 0:
+        # T のメーターが下がる
+        v = lerp(0.8, 0.4, ease_io(prog(t, S(3) + 0.4, S(3) + 1.4)))
+        gauge(ctx, 520, 330, 460, v, SHIRT_TOP, 1, "T", swap)
+        text(ctx, "お腹まわり", 740, 520, 46, WHITE, swap)
+        text(ctx, "100cm以上", 740, 600, 72, AMBER, swap)
+        da = ease_out(prog(t, S(3) + 1.0, S(3) + 1.4))
+        text(ctx, "うつが続く", 740, 730, 50, BLUE, da * swap)
+
+    # ---- 下のコマ右 ----
+    oy = 960
+    # 行0: ?
+    qa = 1 - prog(t, S(1) - 0.1, S(1) + 0.15)
+    qmark(ctx, 700, oy + 520, pop(t, 0.9, 0.5) * qa, 260)
+    # 行1: 1,382人 + 5年
+    ha = ease_out(prog(t, S(1) + 0.2, S(1) + 0.7)) * (1 - prog(t, S(2) - 0.05, S(2) + 0.3))
+    if ha > 0:
+        text(ctx, "1,382", 650, oy + 400, 120, WHITE, ha)
+        text(ctx, "人", 830, oy + 400, 50, WHITE, ha, align="left")
+        yr = 1 + int(4 * clamp((t - S(1) - 0.6) / max(E(1) - S(1) - 0.8, 0.1)))
+        calendar(ctx, 720, oy + 640, yr, ha, 1.35, "年")
+    # 行2〜3: 16.2 → 15.6 の棒(0から)
+    va = ease_out(prog(t, S(2), S(2) + 0.4)) * (1 - prog(t, S(4) - 0.05, S(4) + 0.3))
+    if va > 0:
+        ctx.push_group()
+        base_y = oy + 790
+        hmax = 400
+        for i, (val, col, lab) in enumerate(((16.2, WHITE, "最初"), (15.6, PINK, "5年後"))):
+            x = 580 + i * 260
+            g = 1 if i == 0 else ease_out(prog(t, S(2) + 0.5, S(2) + 1.5))
+            hh = hmax * val / 16.2 * g
+            ctx.set_source_rgba(*col, 1); rrect(ctx, x - 75, base_y - hh, 150, max(hh, 20), 16); ctx.fill()
+            text(ctx, f"{val * g:.1f}", x, base_y - hh - 28, 64, col)
+            text(ctx, lab, x, base_y + 60, 38, GRAY, 1, bold=False)
+        text(ctx, "nmol/L", 1010, oy + 290, 30, GRAY, 1, align="right", bold=False)
+        ca = ease_out(prog(t, S(2) + 1.5, S(2) + 1.9))
+        text(ctx, "年1%未満", 710, oy + 280, 60, PINK, ca)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(va)
+    # 行4: 下のコマの T は高いまま
+    ka = ease_out(prog(t, S(4), S(4) + 0.4)) * (1 - prog(t, S(5) - 0.05, S(5) + 0.3))
+    if ka > 0:
+        gauge(ctx, 520, oy + 400, 460, 0.78, PINK, 1, "T", ka)
+        checkmark(ctx, 750, oy + 620, pop(t, S(4) + 0.4, 0.5), PINK, 70)
+    # 行5: メジャー
+    ea = ease_out(prog(t, S(5), S(5) + 0.4))
+    if ea > 0:
+        pull = ease_out(prog(t, S(5) + 0.3, S(5) + 1.2))
+        tape(ctx, 590, oy + 520, 0.95, ea, pull)
+        text(ctx, "cm", 900, oy + 760, 70, AMBER, ea * pull)
+
+
+SCENES["yoru17"] = dict(labels=("年をとると一気に減る？", "1,382人を5年追跡"), draw=draw17, thumb_t=lambda b: b.E(2) - 0.2)
