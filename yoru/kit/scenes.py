@@ -1749,3 +1749,106 @@ def draw17(ctx, t, b):
 
 
 SCENES["yoru17"] = dict(labels=("年をとると一気に減る？", "1,382人を5年追跡"), draw=draw17, thumb_t=lambda b: b.E(2) - 0.2)
+
+
+# ---------- 18 平均の真実 第1弾: 夜の元気の悩みは何%？ ----------
+def mini_person(ctx, cx, cy, s, col, a):
+    """人数を表す小さな人のアイコン(頭+胴)。"""
+    if a <= 0: return
+    ctx.set_source_rgba(*col, a)
+    ctx.arc(cx, cy - s * 0.55, s * 0.28, 0, 2 * math.pi); ctx.fill()
+    rrect(ctx, cx - s * 0.36, cy - s * 0.2, s * 0.72, s * 0.62, s * 0.26); ctx.fill()
+
+
+def chip(ctx, cx, cy, w, label, col, a, k=1.0):
+    if a <= 0 or k <= 0: return
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k)
+    ctx.set_source_rgba(*DARK, a); rrect(ctx, -w / 2, -58, w, 116, 30); ctx.fill()
+    ctx.set_source_rgba(*col, a); ctx.set_line_width(6); rrect(ctx, -w / 2, -58, w, 116, 30); ctx.stroke()
+    text(ctx, label, 0, 20, 54, col, a)
+    ctx.restore()
+
+
+def draw18(ctx, t, b):
+    S, E = b.S, b.E
+    # ---- 人物 ----
+    figure(ctx, 200, 820, mix_pose(POSES["neutral"], POSES["worried"], ease_io(prog(t, 0.8, 1.4))),
+           ease_out(prog(t, 0.3, 0.9)), 0.95, shirt=SHIRT_TOP)
+    happy = ease_io(prog(t, S(5) + 0.3, S(5) + 0.8))
+    figure(ctx, 200, 1820, mix_pose(POSES["neutral"], POSES["proud"], happy), ease_out(prog(t, 0.5, 1.1)), 0.95,
+           hop(t, S(5) + 0.9, b.dur - 0.3, 30), shirt=SHIRT_BOT)
+
+    # ---- 上のコマ右 ----
+    # 行0〜1: 「自分だけ？」の ?
+    qa = 1 - prog(t, S(2) - 0.1, S(2) + 0.2)
+    qmark(ctx, 720, 560, pop(t, 0.9, 0.5) * qa, 240, 1)
+    # 行2〜3: 2人に1人(小さな人物2人、片方だけ悩み顔)
+    pa = ease_out(prog(t, S(2) + 0.1, S(2) + 0.5)) * (1 - prog(t, S(4) - 0.05, S(4) + 0.3))
+    if pa > 0:
+        ctx.push_group()
+        figure(ctx, 600, 800, POSES["worried"], 1, 0.62, shirt=SHIRT_TOP)
+        figure(ctx, 860, 800, POSES["neutral"], 1, 0.62, shirt=SHIRT_TOP)
+        text(ctx, "2人に1人", 730, 330, 80, AMBER, 1)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(pa)
+    # 行4〜5: 関係していたもの
+    ca = ease_out(prog(t, S(4), S(4) + 0.3))
+    if ca > 0:
+        items = (("心臓", RED, 600, 400), ("血圧", AMBER, 880, 400),
+                 ("糖尿病", AMBER, 600, 600), ("うつ", BLUE, 880, 600))
+        for i, (lab, col, x, y) in enumerate(items):
+            chip(ctx, x, y, 240, lab, col, ca, pop(t, S(4) + 0.15 + i * 0.35, 0.45))
+
+    # ---- 下のコマ右 ----
+    oy = 960
+    # 行0: ?
+    q2 = 1 - prog(t, S(1) - 0.1, S(1) + 0.15)
+    qmark(ctx, 700, oy + 520, pop(t, 1.2, 0.5) * q2, 260)
+    # 行1〜2: 人のアイコン 8×5 = 40人 → 52%(21人)が色づく
+    ga = ease_out(prog(t, S(1) + 0.1, S(1) + 0.5)) * (1 - prog(t, S(3) - 0.05, S(3) + 0.3))
+    if ga > 0:
+        ctx.push_group()
+        cols, rows, s = 8, 5, 52
+        n_on = int(21 * ease_io(prog(t, S(2) + 0.1, S(2) + 1.2)))
+        for r in range(rows):
+            for c in range(cols):
+                idx = r * cols + c
+                appear = prog(t, S(1) + 0.1 + idx * 0.02, S(1) + 0.3 + idx * 0.02)
+                col = AMBER if idx < n_on else GRAY
+                mini_person(ctx, 495 + c * 72, oy + 470 + r * 80, s, col, appear)
+        na = 1 - prog(t, S(2) - 0.05, S(2) + 0.2)
+        text(ctx, "1,290", 700, oy + 330, 100, WHITE, na)
+        text(ctx, "人", 860, oy + 330, 48, WHITE, na, align="left")
+        pc = ease_out(prog(t, S(2) + 0.1, S(2) + 0.5))
+        text(ctx, f"{int(52 * ease_io(prog(t, S(2) + 0.1, S(2) + 1.2)))}%", 745, oy + 340, 130, AMBER, pc)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(ga)
+    # 行3〜4前半: 40歳 39% → 70歳 67%
+    va = ease_out(prog(t, S(3), S(3) + 0.4)) * (1 - prog(t, S(4) + 0.6, S(4) + 1.0))
+    if va > 0:
+        ctx.push_group()
+        base_y = oy + 790
+        hmax = 500
+        for i, (val, lab) in enumerate(((39, "40歳"), (67, "70歳"))):
+            x = 600 + i * 270
+            g = ease_out(prog(t, S(3) + 0.2 + i * 1.8, S(3) + 1.1 + i * 1.8))
+            hh = hmax * val / 100 * g
+            col = lerp_col(GRAY, AMBER, i)
+            ctx.set_source_rgba(*col, 1); rrect(ctx, x - 80, base_y - hh, 160, max(hh, 20), 16); ctx.fill()
+            text(ctx, f"{int(val * g)}%", x, base_y - hh - 28, 66, col, prog(t, S(3) + 0.2 + i * 1.8, S(3) + 0.4 + i * 1.8))
+            text(ctx, lab, x, base_y + 60, 40, GRAY, 1, bold=False)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(va)
+    # 行4後半〜5: 健康診断のチェック表
+    ka = ease_out(prog(t, S(4) + 0.8, S(4) + 1.2))
+    if ka > 0:
+        ctx.push_group()
+        ctx.set_source_rgba(*WHITE, 1); rrect(ctx, 480, oy + 260, 520, 560, 30); ctx.fill()
+        ctx.set_source_rgba(*DARK, 1); rrect(ctx, 640, oy + 235, 200, 60, 18); ctx.fill()
+        for i, lab in enumerate(("血圧", "血糖")):
+            y = oy + 430 + i * 200
+            ctx.set_source_rgba(*GRAY, 1); ctx.set_line_width(6)
+            rrect(ctx, 540, y - 50, 100, 100, 18); ctx.stroke()
+            text(ctx, lab, 790, y + 26, 76, DARK, 1)
+            checkmark(ctx, 590, y, pop(t, S(5) + 0.5 + i * 0.6, 0.45), PINK, 58)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(ka)
+
+
+SCENES["yoru18"] = dict(labels=("自分だけ？", "1,290人を調べたら"), draw=draw18, thumb_t=lambda b: b.E(1) - 0.2)
