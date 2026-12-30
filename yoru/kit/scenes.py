@@ -1749,3 +1749,94 @@ def draw17(ctx, t, b):
 
 
 SCENES["yoru17"] = dict(labels=("年をとると一気に減る？", "1,382人を5年追跡"), draw=draw17, thumb_t=lambda b: b.E(2) - 0.2)
+
+
+# ---------- 18 ちょうどいい時間(平均の真実 第1弾) ----------
+def draw18(ctx, t, b):
+    S, E = b.S, b.E
+    # ---- 人物 ----
+    tp = mix_pose(POSES["neutral"], POSES["worried"], ease_io(prog(t, 0.8, 1.4)))
+    tp = mix_pose(tp, POSES["neutral"], ease_io(prog(t, S(4) + 0.4, S(4) + 1.0)))
+    figure(ctx, 200, 820, tp, ease_out(prog(t, 0.3, 0.9)), 0.95, shirt=SHIRT_TOP)
+    oy = 960
+    happy = ease_io(prog(t, S(4) + 0.6, S(4) + 1.1))
+    bp = mix_pose(POSES["neutral"], POSES["proud"], happy)
+    figure(ctx, 200, oy + 860, bp, ease_out(prog(t, 0.5, 1.1)), 0.95,
+           hop(t, S(4) + 1.1, S(5), 28), shirt=SHIRT_BOT)
+
+    # ---- 上のコマ右: 長いほどいい？(ストップウォッチが30分まで) ----
+    sw = ease_out(prog(t, 0.5, 0.9))
+    mins = 30 * ease_io(prog(t, 0.8, max(E(0) - 0.2, 2.0)))
+    frac = (mins % 10) / 10 if mins < 29.99 else 0.999
+    bad = ease_out(prog(t, S(3) + 1.6, S(3) + 2.0))
+    col = lerp_col(PINK, RED, bad)
+    stopwatch(ctx, 720, 500, 160, frac, sw, col)
+    if sw > 0:
+        text(ctx, f"{int(mins)}", 700, 780, 96, lerp_col(WHITE, RED, bad), sw)
+        text(ctx, "分", 700 + (62 if mins >= 10 else 34), 780, 44, WHITE, sw, align="left")
+        text(ctx, "イメージ", 1010, 300, 30, GRAY, sw, align="right", bold=False)
+    xmark(ctx, 540, 330, pop(t, S(3) + 1.8, 0.5), 46)
+
+    # ---- 下のコマ右 ----
+    # 行0: ?
+    qa = 1 - prog(t, S(1) - 0.1, S(1) + 0.15)
+    qmark(ctx, 700, oy + 520, pop(t, 0.9, 0.5) * qa, 260)
+    # 行1: 専門家34人
+    ha = ease_out(prog(t, S(1) + 0.2, S(1) + 0.7)) * (1 - prog(t, S(2) - 0.05, S(2) + 0.3))
+    if ha > 0:
+        text(ctx, "34", 680, oy + 500, 150, WHITE, ha)
+        text(ctx, "人", 790, oy + 500, 56, WHITE, ha, align="left")
+        sa = ease_out(prog(t, S(1) + 0.6, S(1) + 1.1)) * ha
+        text(ctx, "専門家", 720, oy + 620, 50, PINK, sa)
+        text(ctx, "アメリカ・カナダ", 720, oy + 700, 38, GRAY, sa, bold=False)
+    # 行2〜4: 時間の帯(0〜30分)
+    ga = ease_out(prog(t, S(2), S(2) + 0.4)) * (1 - prog(t, S(5) - 0.05, S(5) + 0.3))
+    if ga > 0:
+        ctx.push_group()
+        x0, wd = 450, 570
+
+        def X(m): return x0 + wd * m / 30
+        ay = oy + 800
+        ctx.set_source_rgba(*GRAY, 1); ctx.set_line_width(5); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.move_to(x0, ay); ctx.line_to(x0 + wd, ay); ctx.stroke()
+        for m in (0, 10, 20, 30):
+            ctx.move_to(X(m), ay - 12); ctx.line_to(X(m), ay + 12); ctx.stroke()
+            text(ctx, f"{m}分" if m == 30 else str(m), X(m) - (10 if m == 30 else 0), ay + 58, 34, GRAY, 1, bold=False)
+        rows = [("短すぎ", "1〜2分", 1, 2, GRAY, S(3) + 0.1),
+                ("十分", "3〜7分", 3, 7, WHITE, S(2) + 0.1),
+                ("望ましい", "7〜13分", 7, 13, PINK, S(2) + 1.6),
+                ("長すぎ", "10〜30分", 10, 30, RED, S(3) + 1.5)]
+        for i, (lab, rng, m0, m1, c, ts) in enumerate(rows):
+            y = oy + 340 + i * 125
+            g = ease_out(prog(t, ts, ts + 0.7))
+            if g <= 0:
+                continue
+            xs = X(m0)
+            ctx.set_source_rgba(*c, g)
+            rrect(ctx, xs, y - 28, max((X(m1) - xs) * g, 18), 56, 14); ctx.fill()
+            lx = min(xs, 760)
+            ext = text(ctx, lab, lx, y - 46, 46, c, g, align="left")
+            text(ctx, rng, lx + ext.x_advance + 14, y - 46, 34, GRAY, g, align="left", bold=False)
+        # 行4: 実際の平均 5.4分
+        ma = ease_out(prog(t, S(4) + 0.2, S(4) + 0.6))
+        if ma > 0:
+            xm = X(5.4)
+            yb = oy + 437 + (ay - oy - 437) * (1 - ease_out(prog(t, S(4) + 0.2, S(4) + 0.9)))
+            ctx.set_source_rgba(*PINK, ma); ctx.set_line_width(6); ctx.set_dash([14, 10])
+            ctx.move_to(xm, ay); ctx.line_to(xm, yb); ctx.stroke(); ctx.set_dash([])
+            ctx.arc(xm, ay, 14, 0, 2 * math.pi); ctx.fill()
+            checkmark(ctx, 660, oy + 465, pop(t, S(4) + 0.9, 0.5), PINK, 40)
+            ta = ease_out(prog(t, S(4) + 1.0, S(4) + 1.4))
+            text(ctx, "平均5.4分", 715, oy + 485, 50, PINK, ta, align="left")
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(ga)
+    # 行5: ふたりとハート
+    fa = ease_out(prog(t, S(5), S(5) + 0.5))
+    if fa > 0:
+        ctx.set_source_rgba(*BG, fa); ctx.rectangle(0, oy + 230, W, 690); ctx.fill()
+        p = mix_pose(POSES["neutral"], POSES["proud"], ease_io(prog(t, S(5) + 0.4, S(5) + 0.9)))
+        figure(ctx, 420, oy + 860, p, fa, 0.95, hop(t, S(5) + 0.9, b.dur - 0.6), shirt=SHIRT_BOT)
+        figure(ctx, 660, oy + 860, p, fa, 0.95, hop(t, S(5) + 1.2, b.dur - 0.6), shirt=(0.55, 0.75, 1.0), hair=(0.35, 0.2, 0.12))
+        ctx.set_source_rgba(*PINK, fa); heart(ctx, 540, oy + 420, 50 + 6 * math.sin(t * 5))
+
+
+SCENES["yoru18"] = dict(labels=("長いほどいい？", "専門家34人の答え"), draw=draw18, thumb_t=lambda b: b.E(4) - 0.1)
