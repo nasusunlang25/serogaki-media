@@ -1840,3 +1840,95 @@ def draw18(ctx, t, b):
 
 
 SCENES["yoru18"] = dict(labels=("長いほどいい？", "専門家34人の答え"), draw=draw18, thumb_t=lambda b: b.E(4) - 0.1)
+
+
+# ---------- 19 悩んでいる人の割合(平均の真実 第2弾) ----------
+def draw19(ctx, t, b):
+    S, E = b.S, b.E
+    oy = 960
+    # ---- 人物 ----
+    tp = mix_pose(POSES["neutral"], POSES["worried"], ease_io(prog(t, 0.8, 1.4)))
+    figure(ctx, 200, 820, tp, ease_out(prog(t, 0.3, 0.9)), 0.95, shirt=SHIRT_TOP)
+    relief = ease_io(prog(t, S(2) + 1.0, S(2) + 1.6))
+    bp = mix_pose(POSES["worried"], POSES["neutral"], relief)
+    bp = mix_pose(bp, POSES["proud"], ease_io(prog(t, S(5) + 0.5, S(5) + 1.0)))
+    figure(ctx, 200, oy + 860, bp, ease_out(prog(t, 0.5, 1.1)), 0.95,
+           hop(t, S(5) + 1.0, b.dur - 0.4, 28), shirt=SHIRT_BOT)
+
+    # ---- 上のコマ右 ----
+    # 行0〜2: 思い込み「自分だけ」(100個の点のうち1個だけ。イメージ)
+    swap = ease_out(prog(t, S(3), S(3) + 0.4))
+    ia = ease_out(prog(t, 0.7, 1.1)) * (1 - swap)
+    if ia > 0:
+        x0, y0 = 500, 320
+        for i in range(100):
+            cx = x0 + (i % 10) * 52
+            cy = y0 + (i // 10) * 44
+            on = (i == 44)
+            ctx.set_source_rgba(*(SHIRT_TOP if on else DARK), ia)
+            ctx.arc(cx, cy, 15 if not on else 19, 0, 2 * math.pi); ctx.fill()
+        text(ctx, "イメージ", 1010, 270, 30, GRAY, ia, align="right", bold=False)
+    # 行3: 完全な不調 40歳 5% → 70歳 15%
+    ba = swap * (1 - ease_out(prog(t, S(4), S(4) + 0.4)))
+    if ba > 0:
+        ctx.push_group()
+        base_y = 760
+        hmax = 380
+        for i, (val, lab, col) in enumerate(((5, "40歳", WHITE), (15, "70歳", SHIRT_TOP))):
+            x = 600 + i * 260
+            g = ease_out(prog(t, S(3) + 0.3 + i * 0.6, S(3) + 1.1 + i * 0.6))
+            hh = hmax * val / 15 * g
+            ctx.set_source_rgba(*col, 1); rrect(ctx, x - 75, base_y - hh, 150, max(hh, 18), 16); ctx.fill()
+            text(ctx, f"{int(round(val * g))}%", x, base_y - hh - 28, 64, WHITE if i == 0 else AMBER)
+            text(ctx, lab, x, base_y + 58, 38, GRAY, 1, bold=False)
+        xa = ease_out(prog(t, S(3) + 1.6, S(3) + 2.0))
+        text(ctx, "×3", 730, 560, 64, AMBER, xa)
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(ba)
+    # 行4〜: 関係していたこと
+    fa = ease_out(prog(t, S(4), S(4) + 0.4))
+    if fa > 0:
+        items = [("心臓病", RED), ("高血圧", AMBER), ("糖尿病", AMBER), ("うつ", BLUE)]
+        for i, (lab, c) in enumerate(items):
+            g = ease_out(prog(t, S(4) + 0.15 + i * 0.35, S(4) + 0.55 + i * 0.35)) * fa
+            y = 330 + i * 130
+            ctx.set_source_rgba(*c, g); ctx.arc(530, y - 16, 22, 0, 2 * math.pi); ctx.fill()
+            text(ctx, lab, 580, y, 62, WHITE, g, align="left")
+
+    # ---- 下のコマ右 ----
+    # 行0: ?
+    qa = 1 - prog(t, S(1) - 0.1, S(1) + 0.15)
+    qmark(ctx, 700, oy + 520, pop(t, 0.9, 0.5) * qa, 260)
+    # 行1: 1,290人 40〜70歳
+    ha = ease_out(prog(t, S(1) + 0.2, S(1) + 0.7)) * (1 - prog(t, S(2) - 0.05, S(2) + 0.3))
+    if ha > 0:
+        text(ctx, "1,290", 660, oy + 480, 130, WHITE, ha)
+        text(ctx, "人", 850, oy + 480, 54, WHITE, ha, align="left")
+        sa = ease_out(prog(t, S(1) + 0.6, S(1) + 1.1)) * ha
+        text(ctx, "40〜70歳", 720, oy + 620, 60, PINK, sa)
+        text(ctx, "アメリカ・ボストン近郊", 720, oy + 710, 36, GRAY, sa, bold=False)
+    # 行2〜4: 100個の点のうち52個がピンク
+    da = ease_out(prog(t, S(2), S(2) + 0.4)) * (1 - prog(t, S(5) - 0.05, S(5) + 0.3))
+    if da > 0:
+        ctx.push_group()
+        n = int(round(52 * ease_io(prog(t, S(2) + 0.2, S(2) + 1.3))))
+        x0, y0 = 500, oy + 280
+        for i in range(100):
+            cx = x0 + (i % 10) * 52
+            cy = y0 + (i // 10) * 44
+            ctx.set_source_rgba(*(PINK if i < n else DARK), 1)
+            ctx.arc(cx, cy, 15, 0, 2 * math.pi); ctx.fill()
+        text(ctx, f"{n}%", 600, oy + 820, 110, PINK, 1)
+        ta = ease_out(prog(t, S(2) + 1.4, S(2) + 1.8))
+        text(ctx, "2人に1人", 760, oy + 812, 54, WHITE, ta, align="left")
+        ctx.pop_group_to_source(); ctx.paint_with_alpha(da)
+    # 行5: 健診(ハート+チェック)
+    ea = ease_out(prog(t, S(5), S(5) + 0.4))
+    if ea > 0:
+        ctx.set_source_rgba(*PINK, ea); heart(ctx, 700, oy + 430, 100 + 6 * math.sin(t * 5))
+        text(ctx, "血圧", 600, oy + 700, 60, WHITE, ea)
+        text(ctx, "血糖", 820, oy + 700, 60, WHITE, ea)
+        checkmark(ctx, 600, oy + 790, pop(t, S(5) + 0.8, 0.5), PINK, 40)
+        checkmark(ctx, 820, oy + 790, pop(t, S(5) + 1.1, 0.5), PINK, 40)
+
+
+SCENES["yoru19"] = dict(labels=("自分だけ？", "1,290人を調べたら"), draw=draw19, thumb_t=lambda b: b.E(1) - 0.1)
