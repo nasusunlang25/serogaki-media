@@ -1,0 +1,6 @@
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+(async()=>{const srv=http.createServer((q,r)=>{try{const f=fs.readFileSync(path.join(__dirname,decodeURI(q.url.split('?')[0])));r.writeHead(200,{'content-type':q.url.endsWith('html')?'text/html':'application/octet-stream'});r.end(f)}catch{r.writeHead(404);r.end()}}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1080,height:1920}});p.on('console',m=>console.log(m.text().slice(0,600)));p.on('pageerror',e=>console.log(e.message));
+await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction('window.ready||window.err',null,{timeout:90000});const er=await p.evaluate('window.err');if(er)console.log(er);
+const st=JSON.parse(fs.readFileSync(process.argv[2]));for(const [n,s] of Object.entries(st)){const r=await p.evaluate(s=>{const t=performance.now();draw(s);const u=out.toDataURL('image/jpeg',.93);return [performance.now()-t,u]},s);console.log(n,Math.round(r[0])+'ms');fs.writeFileSync(`work/${n}.jpg`,Buffer.from(r[1].split(',')[1],'base64'))}
+await b.close();srv.close()})()

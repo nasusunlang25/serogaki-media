@@ -16,7 +16,7 @@ def main(script_path, outdir):
     spec = json.load(open(script_path, encoding="utf-8"))
     style = spec.get("style", 13)
     out = Path(outdir); out.mkdir(parents=True, exist_ok=True)
-    ort = Onnxruntime.load_once(filename=str(next(VV.glob("voicevox_onnxruntime-linux-x64-*/lib/libvoicevox_onnxruntime.so*"))))
+    ort = Onnxruntime.load_once(filename=str(next(VV.glob("voicevox_onnxruntime-linux-*/lib/libvoicevox_onnxruntime.so*"))))
     syn = Synthesizer(ort, OpenJtalk(str(VV / "open_jtalk_dic_utf_8-1.11")))
     with VoiceModelFile.open(str(VV / "15.vvm")) as m:
         syn.load_voice_model(m)

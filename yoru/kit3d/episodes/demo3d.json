@@ -1,0 +1,7 @@
+{"title":"3Dの見本(yoru16の研究)","voice":{"engine":"voicevox","style":13,"speed":1.15},
+"lines":[
+{"expr":"troubled","sub":"夜の元気が落ちた","text":"夜の元気が落ちた。それ、年のせいだと、思ってない？"},
+{"expr":"normal","sub":"x","text":"心臓の病気の男性、さんびゃくにんを調べた研究では、"},
+{"expr":"surprised","sub":"x","text":"夜の不調もあった人の、ろくじゅうななパーセントが、心臓の症状より先だった。"},
+{"expr":"serious","sub":"x","text":"血管の不調が、先にサインとして出ている可能性がある。"},
+{"expr":"smile","sub":"x","text":"続くなら、年のせいにせず、病院で相談を。"}]}

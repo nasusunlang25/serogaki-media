@@ -15,7 +15,7 @@ LEAD, GAP, TAIL = 0.5, 0.28, 2.2
 def main(ep_path, out_wav, out_timing):
     ep = json.load(open(ep_path, encoding="utf-8"))
     style = ep["voice"].get("style", 13); speed = ep["voice"].get("speed", 1.15)
-    ort = Onnxruntime.load_once(filename=str(next(VV.glob("voicevox_onnxruntime-linux-x64-*/lib/libvoicevox_onnxruntime.so*"))))
+    ort = Onnxruntime.load_once(filename=str(next(VV.glob("voicevox_onnxruntime-linux-*/lib/libvoicevox_onnxruntime.so*"))))
     syn = Synthesizer(ort, OpenJtalk(str(VV / "open_jtalk_dic_utf_8-1.11")))
     with VoiceModelFile.open(str(VV / "15.vvm")) as m:
         syn.load_voice_model(m)
