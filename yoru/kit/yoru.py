@@ -32,7 +32,7 @@ def labels(ctx, t, top_label, bottom_label, top_gray=True):
             ctx.rectangle(W / 2 - ext.width / 2 * la, ly + 22, ext.width * la, 9); ctx.fill()
 
 
-def subtitle(ctx, t, b):
+def subtitle(ctx, t, b, cy=960):
     L = b.L; cur = None
     for i, l in enumerate(L):
         nxt = L[i + 1]["start"] if i + 1 < len(L) else b.dur
@@ -50,7 +50,7 @@ def subtitle(ctx, t, b):
         fs = fs * (W - 110) / max(widths); ctx.set_font_size(fs)
         widths = [ctx.text_extents(r).x_advance for r in rows]
     bw = max(widths) + 70; bh = lh * len(rows) + 34
-    y0 = 960 - bh / 2
+    y0 = cy - bh / 2
     ctx.set_source_rgba(0, 0, 0, 0.92 * a)
     rrect(ctx, W / 2 - bw / 2, y0, bw, bh, 22); ctx.fill()
     ctx.set_source_rgba(*PINK, a); ctx.set_line_width(4)
@@ -66,7 +66,36 @@ def subtitle(ctx, t, b):
             x += ctx.text_extents(seg).x_advance
 
 
+def doctor_frame(scene, t, b, subs=True):
+    """新形式(2027-01 リブランド): 上=説明(臓器・数字)、左下=医師キャラ常駐、字幕は y≈1150。"""
+    from doctor import doctor, blink_at
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
+    ctx = cairo.Context(surf)
+    ctx.set_source_rgb(*BG); ctx.paint()
+    scene["draw"](ctx, t, b)
+    # 今の行の表情
+    expr = "normal"
+    for i, l in enumerate(b.L):
+        if l["start"] - 0.1 <= t: expr = b.expr[i]
+    fi = int(t * FPS)
+    m = b.env[fi] if b.env and fi < len(b.env) else 0.0
+    bob = math.sin(t * 2 * math.pi / 2.4) * 6 - (8 if m > 0 else 0)
+    app = back_out(prog(t, 0.0, 0.45))
+    doctor(ctx, 270, H + 30 + (1 - app) * 400, 0.7, scene.get("variant", "A"), expr, m, blink_at(t), bob)
+    if subs:
+        subtitle(ctx, t, b, cy=1150)
+        ea = ease_out(prog(t, b.E(len(b.L) - 1) + 0.3, b.E(len(b.L) - 1) + 0.8))
+        if ea > 0:
+            text(ctx, scene.get("cta", "保存して見返してね"), 770, 1800, 44, WHITE, ea)
+        fo = prog(t, b.dur - 0.4, b.dur)
+        if fo > 0:
+            ctx.set_source_rgba(0, 0, 0, fo); ctx.paint()
+    return surf
+
+
 def frame(scene, t, b, subs=True):
+    if scene.get("layout") == "doctor":
+        return doctor_frame(scene, t, b, subs)
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
     ctx = cairo.Context(surf)
     ctx.set_source_rgb(*BG); ctx.paint()
@@ -122,6 +151,13 @@ if __name__ == "__main__":
     b = Beat(json.load(open(tmf)))
     scene = SCENES[epid]
     ep = json.load(open(f"episodes/{epid}.json"))
+    b.expr = [l.get("expr", "normal") for l in ep["lines"]]
+    b.env = None
+    if scene.get("layout") == "doctor":
+        from lipsync import envelope
+        wav = tmf.replace("_timing", "_voice").replace(".json", ".wav")
+        if os.path.exists(wav):
+            b.env = envelope(wav, FPS)
     if mode == "stills":
         for t in map(float, sys.argv[4:]):
             frame(scene, t, b).write_to_png(f"work/{epid}_{t:05.1f}.png")

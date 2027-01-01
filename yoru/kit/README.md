@@ -49,3 +49,10 @@ Buffer では thumbnailOffset: 0。
 - 医療っぽい断言はしない。キャプションに「悩みが続く場合は泌尿器科へ」などの注意書き。サプリや薬を勧めない
 - キャプション: 問い → 研究(誰が・何人・何年・雑誌) → 結果 → 今日からできること → 保存の呼びかけ → ※注意書き → 出典 → VOICEVOX:青山龍星 → ハッシュタグ10個(#夜の保健体育 を先頭)
 - 過去回は topics.md に記録し、重ねない
+
+## 新形式(yoru21 から。詳しくは ../REBRAND.md)
+`SCENES["yoruXX"] = dict(layout="doctor", variant="A", draw=drawXX, thumb_t=..., cta="保存して見返してね")`
+- 医師キャラ(doctor.py の A)は左下に自動で出る。口パクは work/yoruXX_voice_t.wav の音量から自動。表情は episodes の各行の `"expr"`
+- drawXX は y 0〜1050 に描く(左下 x<480・y>1250 はキャラの場所)。字幕は y≈1150 に自動で出る
+- 行数は増えてよい(30〜60秒)。labels(上下2コマの見出し)は使わない
+- 確認用: `python3 demo_doctor.py`(7秒の見本が work/demo_doc.mp4 にできる)
