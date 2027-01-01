@@ -74,6 +74,16 @@ window.init = async () => {
   }
   tube([[hx, hy, 0], [.0, 1.44, -.01], [-.004, 1.42, -.04], [-.002, 1.3, -.05], [0, 1.15, -.035], [0, 1.02, -.02]], .0085, red);
   tube([[hx - .02, hy, 0], [-.02, 1.28, -.03], [-.016, 1.15, -.025], [.0, 1.02, -.02]], .0078, blue);
+  // 並んだ人(人数・割合を見せる)。s.crowd=[{x,z,c,b,rot}]
+  const crowd = [], cg = new THREE.Group(); S.add(cg);
+  for (let i = 0; i < 10; i++) {
+    const g = new THREE.Group(), u = { c: { value: new THREE.Color() }, b: { value: 1 } };
+    const pm = new THREE.Mesh(gMan, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true })); pm.renderOrder = 10 + i * 2; g.add(pm);
+    const m = new THREE.Mesh(gMan, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
+      vertexShader: 'varying vec3 n,v,q; void main(){q=position; n=normalMatrix*normal; vec4 m=modelViewMatrix*vec4(position,1.); v=-m.xyz; gl_Position=projectionMatrix*m;}',
+      fragmentShader: 'uniform vec3 c; uniform float b; varying vec3 n,v,q; void main(){float d=abs(dot(normalize(n),normalize(v))); float f=pow(1.-d,1.6); float sh=smoothstep(.655,.665,q.y)*(1.-smoothstep(.985,.995,q.y))*(1.-step(.262,abs(q.x))); vec3 k=c*(.10+.22*d*d+f*1.15)*b; gl_FragColor=vec4(mix(k,c*f*.5*b+.008,sh*.8),.93);}' }));
+    m.renderOrder = 11 + i * 2; g.add(m); cg.add(g); crowd.push({ g, u });
+  }
   // 漂う粒
   const N = 240, pp = new Float32Array(N * 3), rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
   for (let i = 0; i < N; i++) { pp[i * 3] = (rnd(i, 1) - .5) * 2.4; pp[i * 3 + 1] = rnd(i, 2) * 2.4; pp[i * 3 + 2] = (rnd(i, 3) - .7) * 2.4; }
@@ -158,6 +168,9 @@ window.init = async () => {
   const overlay = s => {
     for (const l of s.text ?? []) line(l.s, l.x ?? 540, l.y, l.px, l.a ?? 1, l.k ?? 1, l.max);
     if (s.ring && s.ring.a > 0) { const { x, y, r, v, label, a, num } = s.ring; o.save(); o.globalAlpha = a; o.fillStyle = 'rgba(4,6,20,.72)'; o.beginPath(); o.arc(x, y, r * 1.2, 0, 7); o.fill(); o.lineWidth = r * .2; o.strokeStyle = 'rgba(255,255,255,.16)'; o.beginPath(); o.arc(x, y, r, 0, 7); o.stroke(); o.strokeStyle = pk; o.lineCap = 'round'; if (v > .004) { o.beginPath(); o.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * v); o.stroke(); } o.restore(); line(num, x, y + 4, r * .62, a); if (label) line(label, x, y + r * 1.48, 40, a); }
+    for (const b of s.bars ?? []) { const { x, y, w, h, v, num, label, a, hot } = b; o.save(); o.globalAlpha = a; const bar = (hh, st) => { o.fillStyle = st; o.beginPath(); o.roundRect(x - w / 2, y - hh, w, hh, Math.min(18, hh / 2)); o.fill(); };
+      bar(h, 'rgba(4,6,20,.72)'); bar(h, 'rgba(255,255,255,.12)'); if (v > .004) bar(h * v, hot ? pk : '#7fb4ff'); o.restore(); line(num, x, y - h * v - 58, b.px ?? 84, a); line(label, x, y + 46, 46, a, 1, b.lw ?? 460); }
+    for (const c of s.tags ?? []) { o.save(); o.globalAlpha = c.a; o.translate(c.x, c.y); o.scale(c.k, c.k); o.font = F(54); const w = o.measureText(c.s).width + 70; o.fillStyle = 'rgba(6,8,24,.86)'; o.strokeStyle = pk; o.lineWidth = 5; o.beginPath(); o.roundRect(-w / 2, -48, w, 96, 26); o.fill(); o.stroke(); o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillText(c.s, 0, 3); o.restore(); }
     if (s.src) { o.font = F(26, 500); o.fillStyle = 'rgba(255,255,255,.62)'; o.textAlign = 'right'; o.textBaseline = 'alphabetic'; o.fillText(s.src, 1050, 1890); o.textAlign = 'left'; }
     if (s.fade) { o.fillStyle = `rgba(0,0,0,${s.fade})`; o.fillRect(0, 0, W, H); }
   };
@@ -169,6 +182,8 @@ window.init = async () => {
     const beat = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.15)), 6) + .5 * Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.15 - 1.1)), 8);
     heart.scale.setScalar(.86 * (1 + .13 * beat) * (s.heartK ?? 1)); heartM.emissiveIntensity = (.06 + .55 * beat) * (s.heart ?? 1);
     brain.visible = (s.brain ?? 1) > .01; vesselU.t.value = t; vesselU.amt.value = s.xray * (s.vessel ?? 1); vesselU.clog.value = s.clog ?? 0;
+    const cr = s.crowd ?? []; man.visible = !cr.length;
+    crowd.forEach(({ g, u }, i) => { const c = cr[i]; g.visible = !!c; if (c) { g.position.set(c.x, c.y ?? 0, c.z ?? 0); g.rotation.y = c.rot ?? 0; u.c.value.setHex(c.c); u.b.value = c.b ?? 1; } });
     man.rotation.y = s.rot ?? 0; const br = Math.sin(t * 1.7); man.scale.set(1 + .004 * br, 1, 1 + .010 * br);
     cam.position.set(...s.cam); cam.lookAt(...s.look); cam.setViewOffset(W, H, 0, s.shift ?? 0, W, H);
     dust.position.y = (t * .03) % .4; dust.rotation.y = t * .03; bloom.strength = s.bloom ?? .45;

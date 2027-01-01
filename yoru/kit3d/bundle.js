@@ -37064,6 +37064,25 @@ void main() {
     }
     tube([[hx, hy, 0], [0, 1.44, -0.01], [-4e-3, 1.42, -0.04], [-2e-3, 1.3, -0.05], [0, 1.15, -0.035], [0, 1.02, -0.02]], 85e-4, red);
     tube([[hx - 0.02, hy, 0], [-0.02, 1.28, -0.03], [-0.016, 1.15, -0.025], [0, 1.02, -0.02]], 78e-4, blue);
+    const crowd = [], cg = new Group();
+    S.add(cg);
+    for (let i = 0; i < 10; i++) {
+      const g = new Group(), u = { c: { value: new Color() }, b: { value: 1 } };
+      const pm = new Mesh(gMan, new MeshBasicMaterial({ colorWrite: false, transparent: true }));
+      pm.renderOrder = 10 + i * 2;
+      g.add(pm);
+      const m = new Mesh(gMan, new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: u,
+        vertexShader: "varying vec3 n,v,q; void main(){q=position; n=normalMatrix*normal; vec4 m=modelViewMatrix*vec4(position,1.); v=-m.xyz; gl_Position=projectionMatrix*m;}",
+        fragmentShader: "uniform vec3 c; uniform float b; varying vec3 n,v,q; void main(){float d=abs(dot(normalize(n),normalize(v))); float f=pow(1.-d,1.6); float sh=smoothstep(.655,.665,q.y)*(1.-smoothstep(.985,.995,q.y))*(1.-step(.262,abs(q.x))); vec3 k=c*(.10+.22*d*d+f*1.15)*b; gl_FragColor=vec4(mix(k,c*f*.5*b+.008,sh*.8),.93);}"
+      }));
+      m.renderOrder = 11 + i * 2;
+      g.add(m);
+      cg.add(g);
+      crowd.push({ g, u });
+    }
     const N = 240, pp = new Float32Array(N * 3), rnd = (i, k) => {
       const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
       return x - Math.floor(x);
@@ -37325,6 +37344,43 @@ void main() {
         line(num, x, y + 4, r * 0.62, a);
         if (label) line(label, x, y + r * 1.48, 40, a);
       }
+      for (const b of s.bars ?? []) {
+        const { x, y, w, h, v, num, label, a, hot } = b;
+        o.save();
+        o.globalAlpha = a;
+        const bar = (hh, st) => {
+          o.fillStyle = st;
+          o.beginPath();
+          o.roundRect(x - w / 2, y - hh, w, hh, Math.min(18, hh / 2));
+          o.fill();
+        };
+        bar(h, "rgba(4,6,20,.72)");
+        bar(h, "rgba(255,255,255,.12)");
+        if (v > 4e-3) bar(h * v, hot ? pk : "#7fb4ff");
+        o.restore();
+        line(num, x, y - h * v - 58, b.px ?? 84, a);
+        line(label, x, y + 46, 46, a, 1, b.lw ?? 460);
+      }
+      for (const c of s.tags ?? []) {
+        o.save();
+        o.globalAlpha = c.a;
+        o.translate(c.x, c.y);
+        o.scale(c.k, c.k);
+        o.font = F(54);
+        const w = o.measureText(c.s).width + 70;
+        o.fillStyle = "rgba(6,8,24,.86)";
+        o.strokeStyle = pk;
+        o.lineWidth = 5;
+        o.beginPath();
+        o.roundRect(-w / 2, -48, w, 96, 26);
+        o.fill();
+        o.stroke();
+        o.fillStyle = "#fff";
+        o.textAlign = "center";
+        o.textBaseline = "middle";
+        o.fillText(c.s, 0, 3);
+        o.restore();
+      }
       if (s.src) {
         o.font = F(26, 500);
         o.fillStyle = "rgba(255,255,255,.62)";
@@ -37352,6 +37408,18 @@ void main() {
       vesselU.t.value = t;
       vesselU.amt.value = s.xray * (s.vessel ?? 1);
       vesselU.clog.value = s.clog ?? 0;
+      const cr = s.crowd ?? [];
+      man.visible = !cr.length;
+      crowd.forEach(({ g, u }, i) => {
+        const c = cr[i];
+        g.visible = !!c;
+        if (c) {
+          g.position.set(c.x, c.y ?? 0, c.z ?? 0);
+          g.rotation.y = c.rot ?? 0;
+          u.c.value.setHex(c.c);
+          u.b.value = c.b ?? 1;
+        }
+      });
       man.rotation.y = s.rot ?? 0;
       const br = Math.sin(t * 1.7);
       man.scale.set(1 + 4e-3 * br, 1, 1 + 0.01 * br);
