@@ -184,6 +184,7 @@ window.init = async () => {
     brain.visible = (s.brain ?? 1) > .01; vesselU.t.value = t; vesselU.amt.value = s.xray * (s.vessel ?? 1); vesselU.clog.value = s.clog ?? 0;
     const cr = s.crowd ?? []; man.visible = !cr.length;
     crowd.forEach(({ g, u }, i) => { const c = cr[i]; g.visible = !!c; if (c) { g.position.set(c.x, c.y ?? 0, c.z ?? 0); g.rotation.y = c.rot ?? 0; u.c.value.setHex(c.c); u.b.value = c.b ?? 1; } });
+    body.visible = pre.visible = s.body !== 0;
     man.rotation.y = s.rot ?? 0; const br = Math.sin(t * 1.7); man.scale.set(1 + .004 * br, 1, 1 + .010 * br);
     cam.position.set(...s.cam); cam.lookAt(...s.look); cam.setViewOffset(W, H, 0, s.shift ?? 0, W, H);
     dust.position.y = (t * .03) % .4; dust.rotation.y = t * .03; bloom.strength = s.bloom ?? .45;

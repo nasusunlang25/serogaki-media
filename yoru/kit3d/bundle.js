@@ -37420,6 +37420,7 @@ void main() {
           u.b.value = c.b ?? 1;
         }
       });
+      body.visible = pre.visible = s.body !== 0;
       man.rotation.y = s.rot ?? 0;
       const br = Math.sin(t * 1.7);
       man.scale.set(1 + 4e-3 * br, 1, 1 + 0.01 * br);
