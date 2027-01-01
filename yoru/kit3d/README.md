@@ -11,3 +11,6 @@ python3 yoruXX.py video            # 表紙・動画・音・投稿用(../videos
 ```
 state(t) の主な項目: cam/look/rot(カメラ・体の向き)、bg/glow(色: 青=通常、赤=悪い、緑=良い)、heart/vessel/brain/clog(光り方・流れ)、doc(mouth/expr/blink/point)、text({ }で囲むとピンク)、ring(円グラフ)、src(出典)
 見せ方の部品: ring(円)、bars(棒)、tags(札)、crowd(人を並べて「○人に1人」を見せる。数字の上に頭が重ならないよう look の y を上げて下げる)
+
+## Buffer の予約(2027-01-01 時点)
+動画は raw URL を直接渡せない。`upload_asset`(url に raw URL)で asset ID を受け取り、`create_post` の assets に {video:{id, metadata:{thumbnailOffset:0}}} で渡す。差し替えは `edit_post` に assets だけ渡す(時刻と文章はそのまま残る)。
