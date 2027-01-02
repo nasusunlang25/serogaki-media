@@ -10,6 +10,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const W = 1080, H = 1920, PINK = 0xff4f8c;
 const load = async n => { let g; (await new GLTFLoader().loadAsync(`models/${n}.glb`)).scene.traverse(o => { if (o.isMesh) g = o.geometry; }); g.computeVertexNormals(); return g; };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const rnd0 = (i, k) => { const x = Math.sin(i * 91.7 + k * 47.3) * 43758.5453; return x - Math.floor(x); };
 
 window.init = async () => {
   const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -51,6 +52,24 @@ window.init = async () => {
   const heartM = new THREE.MeshStandardMaterial({ color: 0xd81a30, emissive: 0xff1020, emissiveIntensity: .8, roughness: .3 });
   const heart = new THREE.Mesh(await load('heart'), heartM); heart.position.set(.022, 1.325, .015); heart.scale.setScalar(1.12); org.add(heart);
   const brain = new THREE.Mesh(await load('brain'), new THREE.MeshStandardMaterial({ color: 0xffa0b8, emissive: 0xff5a90, emissiveIntensity: .15, roughness: .5 })); brain.position.set(0, 1.748, -.012); brain.scale.setScalar(.92); org.add(brain);
+  // 髪(光る線)。s.hair={len:長さ0〜1, thin:薄くなる度合い0〜1, c:色}。頭頂と生え際から細く短くなる
+  const NH = 1600, hairR = [], hp = new Float32Array(NH * 6), hc = new Float32Array(NH * 6);
+  for (let i = 0, j = 0; i < NH; j++) {
+    const u = rnd0(j, 7), w = rnd0(j, 9), th = Math.acos(1 - u * .95), ph = w * Math.PI * 2;       // 上半分の球面
+    const n = V(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph));
+    if (n.z > .55 && n.y < .55) continue;                                                   // 顔の前は生やさない
+    const p = V(n.x * .094, 1.70 + n.y * .117, .005 + n.z * .106);
+    const crown = Math.max(0, n.y - .55) / .45, front = Math.max(0, n.z) * Math.max(0, n.y - .2);    // 頭頂・生え際ほど薄くなりやすい
+    hairR.push({ p, n: V(n.x * .8, n.y + .35, n.z * .8 - .15).normalize(), L: .026 + .02 * rnd0(i, 11), s: Math.min(1, .25 + crown * .8 + front * .9) * (.6 + .4 * rnd0(i, 13)) }); i++;
+  }
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3));
+  const hair = new THREE.LineSegments(hg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); hair.renderOrder = 3; org.add(hair);
+  const drawHair = h => {
+    hair.visible = !!h; if (!h) return; const c = new THREE.Color(h.c ?? 0x7fd0ff);
+    hairR.forEach((r, i) => { const k = clamp(1 - (h.thin ?? 0) * r.s * 1.35), L = r.L * (h.len ?? 1) * (.25 + .75 * k), b = k * (h.a ?? 1);
+      hp.set([r.p.x, r.p.y, r.p.z, r.p.x + r.n.x * L, r.p.y + r.n.y * L, r.p.z + r.n.z * L], i * 6); hc.set([c.r * b * .5, c.g * b * .5, c.b * b * .5, c.r * b * 1.4, c.g * b * 1.4, c.b * b * 1.4], i * 6); });
+    hg.attributes.position.needsUpdate = hg.attributes.color.needsUpdate = true;
+  };
   // 血管(動脈=赤、静脈=青)。光の粒が流れる
   const vesselU = { t: { value: 0 }, amt: { value: 1 }, clog: { value: 0 } };
   const vm = (col, phase, fade = 0) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...vesselU, col: { value: new THREE.Color(col) }, ph: { value: phase }, fade: { value: fade } },
@@ -181,7 +200,7 @@ window.init = async () => {
     bgU.tint.value.setHex(s.bg ?? 0x1a2f6a); skinU.glow.value.setHex(s.glow ?? 0x5fa8ff);
     const beat = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.15)), 6) + .5 * Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.15 - 1.1)), 8);
     heart.scale.setScalar(.86 * (1 + .13 * beat) * (s.heartK ?? 1)); heartM.emissiveIntensity = (.06 + .55 * beat) * (s.heart ?? 1);
-    brain.visible = (s.brain ?? 1) > .01; vesselU.t.value = t; vesselU.amt.value = s.xray * (s.vessel ?? 1); vesselU.clog.value = s.clog ?? 0;
+    drawHair(s.hair); brain.visible = (s.brain ?? 1) > .01; vesselU.t.value = t; vesselU.amt.value = s.xray * (s.vessel ?? 1); vesselU.clog.value = s.clog ?? 0;
     const cr = s.crowd ?? []; man.visible = !cr.length;
     crowd.forEach(({ g, u }, i) => { const c = cr[i]; g.visible = !!c; if (c) { g.position.set(c.x, c.y ?? 0, c.z ?? 0); g.rotation.y = c.rot ?? 0; u.c.value.setHex(c.c); u.b.value = c.b ?? 1; } });
     body.visible = pre.visible = s.body !== 0;

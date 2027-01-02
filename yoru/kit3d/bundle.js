@@ -36970,6 +36970,10 @@ void main() {
     return g;
   };
   var clamp2 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  var rnd0 = (i, k) => {
+    const x = Math.sin(i * 91.7 + k * 47.3) * 43758.5453;
+    return x - Math.floor(x);
+  };
   window.init = async () => {
     const R = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     R.setSize(W, H);
@@ -37031,6 +37035,33 @@ void main() {
     brain.position.set(0, 1.748, -0.012);
     brain.scale.setScalar(0.92);
     org.add(brain);
+    const NH = 1600, hairR = [], hp = new Float32Array(NH * 6), hc = new Float32Array(NH * 6);
+    for (let i = 0, j = 0; i < NH; j++) {
+      const u = rnd0(j, 7), w = rnd0(j, 9), th = Math.acos(1 - u * 0.95), ph = w * Math.PI * 2;
+      const n = V(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph));
+      if (n.z > 0.55 && n.y < 0.55) continue;
+      const p = V(n.x * 0.094, 1.7 + n.y * 0.117, 5e-3 + n.z * 0.106);
+      const crown = Math.max(0, n.y - 0.55) / 0.45, front = Math.max(0, n.z) * Math.max(0, n.y - 0.2);
+      hairR.push({ p, n: V(n.x * 0.8, n.y + 0.35, n.z * 0.8 - 0.15).normalize(), L: 0.026 + 0.02 * rnd0(i, 11), s: Math.min(1, 0.25 + crown * 0.8 + front * 0.9) * (0.6 + 0.4 * rnd0(i, 13)) });
+      i++;
+    }
+    const hg = new BufferGeometry();
+    hg.setAttribute("position", new BufferAttribute(hp, 3));
+    hg.setAttribute("color", new BufferAttribute(hc, 3));
+    const hair = new LineSegments(hg, new LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending }));
+    hair.renderOrder = 3;
+    org.add(hair);
+    const drawHair = (h) => {
+      hair.visible = !!h;
+      if (!h) return;
+      const c = new Color(h.c ?? 8376575);
+      hairR.forEach((r, i) => {
+        const k = clamp2(1 - (h.thin ?? 0) * r.s * 1.35), L = r.L * (h.len ?? 1) * (0.25 + 0.75 * k), b = k * (h.a ?? 1);
+        hp.set([r.p.x, r.p.y, r.p.z, r.p.x + r.n.x * L, r.p.y + r.n.y * L, r.p.z + r.n.z * L], i * 6);
+        hc.set([c.r * b * 0.5, c.g * b * 0.5, c.b * b * 0.5, c.r * b * 1.4, c.g * b * 1.4, c.b * b * 1.4], i * 6);
+      });
+      hg.attributes.position.needsUpdate = hg.attributes.color.needsUpdate = true;
+    };
     const vesselU = { t: { value: 0 }, amt: { value: 1 }, clog: { value: 0 } };
     const vm = (col, phase, fade = 0) => new ShaderMaterial({
       transparent: true,
@@ -37404,6 +37435,7 @@ void main() {
       const beat = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.15)), 6) + 0.5 * Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 1.15 - 1.1)), 8);
       heart.scale.setScalar(0.86 * (1 + 0.13 * beat) * (s.heartK ?? 1));
       heartM.emissiveIntensity = (0.06 + 0.55 * beat) * (s.heart ?? 1);
+      drawHair(s.hair);
       brain.visible = (s.brain ?? 1) > 0.01;
       vesselU.t.value = t;
       vesselU.amt.value = s.xray * (s.vessel ?? 1);
